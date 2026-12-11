@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stuffing plan · Shipment Decision &amp; Container Stuffing Planner</title>
+<meta name="claude:search" content="The 3D stuffing page of a free shipment planning tool: it packs the cargo list into containers with real handling rules (upright, lengthwise, non-stackable, floor-only, fragile, heavy at the bottom), shows each cargo type in its own 3D shape (pallets, crates, drums, IBCs, pipes, machinery, coils) in an interactive view you can step through, and gives a plain-English loading card plus PDF and PNG exports. Also known as a container stuffing plan, 3D load plan or container loading sequence.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+/* VOICE: the stuffing supervisor's load sheet: exact, plain, nothing hidden
+   IDEA: the container seen from above the open roof, loaded step by step like on the dock
+   PICTURE: a large live 3D container with every piece, a step slider that loads it piece by piece
+   COLOUR and TYPE: steel blue, ink, safety orange for the current piece; Plex Sans Condensed + Plex Sans
+   LAYOUT: header, 3D stage with controls, metrics, loading card list, did-not-fit list */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#0e151c);--card:light-dark(#fff,#16212b);--ink:light-dark(#14202b,#e8eef3);--mute:light-dark(#5a6874,#9aabb8);--line:light-dark(#d9e0e6,#28363f);--steel:light-dark(#1f5f8b,#5aa6d6);--steelbg:light-dark(#e6f0f7,#14324a);--hi:#ff6a13;--hibg:light-dark(#fff0e6,#3a2112);--ok:light-dark(#1d7a4a,#5fd39a);--okbg:light-dark(#e5f4ec,#12301f);--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fdeceb,#3b1715)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,14px)}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit}
+button.pri,.btn.pri{background:var(--steel);border-color:var(--steel);color:#fff;font-weight:500}
+select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.wrap{max-width:1400px}
+main .stage{grid-template-columns:minmax(0,1fr) 360px}
+main .stage .view{height:clamp(380px,74vh,780px)}
+main .bar select{max-width:100%}
+@media(min-width:1100px){main .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}}
+@media(max-width:960px){main .stage{grid-template-columns:1fr}}
+@media(max-width:600px){
+ main .bar{display:grid;grid-template-columns:1fr;gap:8px}
+ main .bar label{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center}
+ main .bar select{width:100%}
+ main .stage .view{height:min(70vh,420px)}
+ header .hdr{display:grid}
+ header .author{order:-1}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:18px 0 0}
+.hdr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px 24px;border-bottom:3px solid var(--hi);padding-bottom:14px}
+.author{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--steel);border-radius:8px;padding:8px 14px}
+.author b{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:20px;font-weight:600;color:var(--steel)}
+.author sup{font-size:11px;font-weight:600;color:var(--steel);vertical-align:3px;margin-left:4px}
+.author span{display:block;font-size:13px;color:var(--mute)}
+.author a{font-size:13px;font-weight:500;color:var(--steel);text-decoration:none}
+.tag{font-size:13px;font-weight:600;color:light-dark(#b84300,#ffa366);margin:0 0 6px}
+.top h1{font-size:clamp(22px,2.6vw,28px);color:var(--steel)}.top p.lead{margin:6px 0 0;max-width:70ch}
+.prog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:14px}
+.prog a,.prog div{font-size:13px;color:var(--mute);text-decoration:none}.prog i{display:block;height:6px;border-radius:3px;background:var(--steel);margin-bottom:5px}.prog .on i{background:var(--hi)}.prog .on{color:var(--ink);font-weight:500}
+</style>
+<header class="top"><div class="wrap">
+<div class="hdr"><div>
+<p class="tag">PACKING LIST · CARGO PLANNING · DECIDE, LOAD, SHIP</p>
+<h1>Stuffing plan</h1>
+<p class="lead">Your cargo list packed with real handling rules. Step through it piece by piece, then save the loading card for your crew.</p>
+<a class="btn" href="index.html" style="margin-top:10px"><i class="ti ti-arrow-left" aria-hidden="true"></i> Back to cargo list</a>
+</div>
+<div class="author"><b>Mohan Ekanathan</b><sup>CMILT</sup><span>Logistics &amp; Supply Chain Professional</span><a href="https://www.linkedin.com/in/mohanekanathan/">LinkedIn <i class="ti ti-arrow-up-right" aria-hidden="true"></i></a></div>
+</div>
+<div class="prog"><a href="index.html"><i></i>1. Cargo lines</a><a href="index.html"><i></i>2. LCL or FCL</a><div class="on"><i></i>3. Stuffing plan (3D)</div></div>
+</div></header>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 10px}
+.bar label{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.tabs button{flex:none}.tabs button.sel{border:2px solid var(--steel);background:var(--steelbg);color:var(--steel);font-weight:500}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px}
+@media(max-width:960px){.stage{grid-template-columns:1fr}}
+.view{position:relative;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;height:clamp(320px,52vh,560px)}
+.view canvas{display:block;width:100%;height:100%;touch-action:none}
+.vbtn{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}
+.vbtn button{min-height:36px;padding:0 10px;font-size:14px;background:var(--card)}
+.busy[hidden]{display:none}.busy{position:absolute;inset:0;display:grid;place-items:center;background:var(--card);color:var(--mute);font-size:15px;text-align:center;padding:20px}
+.now{position:absolute;left:10px;right:10px;bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px}
+.nogl{position:absolute;inset:50px 16px auto;padding:14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:15px;color:var(--mute)}.nogl b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.now b{color:light-dark(#b0430c,#ff9a5c);font-weight:600}
+.step{display:flex;gap:8px;align-items:center;margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:14px}.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}.legend .mute{color:var(--mute)}
+.step input{flex:1;accent-color:var(--hi);min-height:44px}
+.step button{min-width:44px;justify-content:center;padding:0}
+.side{display:grid;gap:10px;align-content:start}
+.met{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.met div{background:var(--steelbg);border-radius:10px;padding:9px 11px}
+.met span{display:block;font-size:13px;color:var(--mute)}.met b{white-space:normal;overflow-wrap:anywhere;font-size:21px;font-weight:600;font-family:"IBM Plex Sans Condensed",sans-serif}
+.gauge{height:8px;background:var(--card);border-radius:4px;margin-top:5px;overflow:hidden}.gauge i{display:block;height:100%;background:var(--steel)}
+.flags{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.flags li{display:flex;gap:8px;font-size:14px;padding:8px 10px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.flags .ti{font-size:19px;flex:none}.flags .b .ti{color:var(--bad)}.flags .w .ti{color:var(--hi)}.flags .g .ti{color:var(--ok)}
+.exp{display:flex;flex-wrap:wrap;gap:8px}
+#msg{font-size:14px;color:var(--mute);margin:0}
+.sample{font-size:14px;color:var(--mute);margin:0 0 6px}
+.cargoline{font-size:15px;margin:0 0 8px}.cargoline b{font-weight:500}
+</style>
+<main class="wrap">
+<div class="bar">
+<label>Container <select id="selBox"><option value="auto">Auto: fewest TEU</option><option value="20GP">Only 20' standard (20GP)</option><option value="40GP">Only 40' standard (40GP)</option><option value="40HC">Only 40' high cube (40HC)</option></select></label>
+<label>Gap between pieces <select id="selGap"><option value="0">0 cm (exact fit)</option><option value="2">2 cm</option><option value="5">5 cm</option></select></label>
+<div class="tabs" id="tabs" role="tablist" aria-label="Containers"></div>
+</div>
+<p class="cargoline" id="cargoLine"></p>
+<p class="sample" id="sampleNote" hidden>Showing the sample shipment. Add your own cargo on the cargo list page and it appears here.</p>
+<div class="stage">
+<div>
+<div class="view" id="view"><div class="vbtn"><button data-v="iso">3D</button><button data-v="top">Top</button><button data-v="side">Side</button><button data-v="door">Door</button><button id="bLash" aria-pressed="true" title="Show or hide lashings"><i class="ti ti-link" aria-hidden="true"></i> Lashings</button></div><div class="busy" id="busy">Planning your load…</div><div class="now" id="now"></div></div>
+<div class="legend" id="legend"></div>
+<div class="step"><button id="bPrev" aria-label="Previous step"><i class="ti ti-player-track-prev"></i></button><input type="range" id="rng" min="0" max="0" value="0" aria-label="Loading step"><button id="bNext" aria-label="Next step"><i class="ti ti-player-track-next"></i></button><button id="bAll" style="min-width:auto;padding:0 12px">All</button></div>
+</div>
+<aside class="side">
+<div class="met" id="met"></div>
+<ul class="flags" id="flags"></ul>
+<div class="exp"><button class="pri" id="bPdf"><i class="ti ti-file-type-pdf" aria-hidden="true"></i> PDF load plan</button><button id="bPng"><i class="ti ti-photo" aria-hidden="true"></i> PNG image</button><button id="bCopy"><i class="ti ti-copy" aria-hidden="true"></i> Copy card</button></div>
+<p id="msg" role="status"></p>
+</aside>
+</div>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:20px 0;padding:16px}
+.card h2{font-size:24px}
+.steps{list-style:none;margin:12px 0 0;padding:0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:44px 14px minmax(0,1fr);gap:10px;padding:10px 4px;border-top:1px solid var(--line);align-items:start;cursor:pointer}
+.steps li.cur{background:var(--hibg)}
+.steps .n{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;font-size:20px;color:var(--steel);text-align:right}
+.steps .sw{width:14px;height:14px;border-radius:3px;margin-top:6px}
+.steps b{font-weight:500}.steps .m{font-size:14px;color:var(--mute)}
+.nf{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.nf li{background:var(--badbg);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:15px}
+</style>
+<section class="card"><h2>Loading card</h2><p style="margin:6px 0 0;color:var(--mute);font-size:15px">Load in this order. Positions are measured from the front wall (the closed end) and the left wall, as you stand at the doors looking in.</p>
+<ol class="steps" id="steps"></ol></section>
+<section class="card" id="lashCard" hidden><h2>Lashing plan · CTU Code, sea area C</h2>
+<p style="margin:6px 0 10px;color:var(--mute);font-size:15px">Sea area C is the toughest case (significant wave height over 12 m): 0.4 g along the unit, 0.8 g across. Blocked pieces need no lashing; free pieces get direct or top-over lashings. The 3D view shows them: orange web lashings or grey chains, rings at the lashing points, white dunnage in gaps and the door-end fence. Use the Lashings button to show or hide them.</p>
+<div class="lctl"><label>Lashing <select id="lType"></select></label><label>MSL / LC, kN <input id="lMsl" type="number" min="1" step="0.1" placeholder="auto"></label><label>Pretension, kN <input id="lPt" type="number" min="0.5" step="0.1" placeholder="auto"></label>
+<label>Friction (µ) <select id="lMu"><option value="">By cargo type</option><option value="0.45">0.45 Timber or pallet on timber floor</option><option value="0.3">0.3 Other or unknown (CTU maximum)</option><option value="0.6">0.6 Rubber anti-slip mat</option><option value="0.1">0.1 Oily, greasy or slip sheet</option></select></label></div>
+<div class="met" id="lSum" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:10px"></div>
+<p id="lHead" style="font-size:15px;margin:10px 0"></p>
+<div style="overflow-x:auto;max-width:100%"><table id="lTab" class="ltab"></table></div>
+<details style="margin-top:10px"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:500">Method and sources</summary><ul style="font-size:14px;color:var(--mute);padding-left:18px">
+<li>Accelerations, sea area C (CTU Code, chapter 5): lengthwise 0.4 g with 0.2 g vertical; sideways 0.8 g with 1.0 g vertical.</li>
+<li>Friction (CTU Code Annex 7, appendix 2): timber or pallet on plywood/timber floor 0.45; unlisted pairs at most 0.3; rubber 0.6; oily or slip sheet 0.1.</li>
+<li>Sliding: force to hold = m·g·(c − µ·cz). Direct lashings use µ at 75%; each lashing holds MSL·(cos α·cos β + 0.75·µ·sin α), α 45° up, β 30° off the direction; minimum 2 per direction.</li>
+<li>Top-over lashings: vertical force 1.8 × pretension per lashing, used for pieces under 2 t in closed units only. Tipping when c·h/2 ≥ cz·b.</li>
+<li>Lashing capacity is the lower of the lashing MSL and the lashing point: 1,000 kg on standard boxes and open tops, 5,000 kg D-rings on flat racks (Hapag-Lloyd). MSL as % of breaking strength: web 50% reusable, chain 50%, wire 80% single use (CTU Annex 7).</li>
+<li>Blocking: a piece touching a wall, or a blocked piece, is blocked that way. Gaps up to 60 cm count as blocked once filled with dunnage or dunnage bags. The door-end fence holds everything that would move towards the doors.</li>
+<li>Side walls checked against 0.6 × payload, end walls 0.4 × payload (ISO 1496-1 test loads).</li></ul></details>
+<p style="font-size:14px;margin:12px 0 0;padding:10px 12px;border-left:4px solid var(--hi);background:var(--hibg);border-radius:6px"><b>Lashing plan: read before use.</b> This is a planning estimate based on the CTU Code method for sea area C. It is not a certified securing plan. It assumes the cargo, packaging and container are sound, the centre of gravity is at the middle of each piece, and the friction, lashing ratings (MSL) and lashing-point strengths are as shown. The drawing shows approximate lashing routes, not exact positions. Real angles, edge protection, worn gear and weak lashing points can lower capacity. Heavy, out-of-gauge, dangerous and high-value cargo needs a lashing plan made by a competent person and accepted by the carrier. Check every lashing on site and retension it before departure.</p></section>
+<style>.bar label{min-width:0;max-width:100%}.bar select,select{max-width:100%}.lctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.lctl label{display:grid;gap:4px;font-size:14px;color:var(--mute)}.lctl select,.lctl input{min-height:44px;font-size:15px;width:100%;min-width:0;max-width:100%;box-sizing:border-box}.lctl label{min-width:0;grid-template-columns:minmax(0,1fr)}.lctl{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.ltab{width:100%;border-collapse:collapse;font-size:14px}#lashCard{min-width:0;overflow:hidden}@media(max-width:640px){.ltab thead{display:none}.ltab,.ltab tbody,.ltab tr,.ltab td{display:block;width:auto}.ltab tr{border-top:1px solid var(--line);padding:8px 0}.ltab td{border:0;padding:2px 0;display:flex;gap:10px;justify-content:space-between}.ltab td::before{content:attr(data-l);color:var(--mute);flex:none;max-width:45%}.ltab td[data-l=Piece]::before{content:none}}.ltab th{text-align:left;color:var(--mute);font-weight:500;padding:6px;vertical-align:bottom}.ltab td{padding:6px;border-top:1px solid var(--line);vertical-align:top}</style>
+<section class="card"><details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-family:'IBM Plex Sans Condensed',sans-serif;font-weight:600;font-size:22px"><i class="ti ti-certificate" aria-hidden="true" style="color:var(--steel)"></i> Tested against industry benchmarks</summary>
+<p style="color:var(--mute);font-size:15px;margin:6px 0 10px">The engine is checked against published floor-load counts and carrier container specs (exact fit, 0 cm gap). Container sizes match Hapag-Lloyd published dimensions within 0.1%; door heights are set 12 mm below to stay on the safe side.</p>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="color:var(--mute);text-align:left"><th style="padding:6px">Test</th><th style="padding:6px">Industry</th><th style="padding:6px">OpenLoad</th></tr></thead><tbody>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">Euro pallets 120×80, 20GP, one tier</td><td style="padding:6px;border-top:1px solid var(--line)">11</td><td style="padding:6px;border-top:1px solid var(--line);color:var(--ok)">11</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">Euro pallets 120×80, 40GP, one tier</td><td style="padding:6px;border-top:1px solid var(--line)">24–25</td><td style="padding:6px;border-top:1px solid var(--line);color:var(--ok)">25</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">Euro pallets, 20GP, two high</td><td style="padding:6px;border-top:1px solid var(--line)">22</td><td style="padding:6px;border-top:1px solid var(--line);color:var(--ok)">22</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">US pallets 48×40 in, 20GP</td><td style="padding:6px;border-top:1px solid var(--line)">9–10</td><td style="padding:6px;border-top:1px solid var(--line);color:var(--ok)">9</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">US pallets 48×40 in, 40GP</td><td style="padding:6px;border-top:1px solid var(--line)">20</td><td style="padding:6px;border-top:1px solid var(--line);color:var(--ok)">20</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">Drums Ø58 cm, two high, 20GP</td><td style="padding:6px;border-top:1px solid var(--line)">80</td><td style="padding:6px;border-top:1px solid var(--line);color:var(--ok)">80</td></tr>
+<tr><td style="padding:6px;border-top:1px solid var(--line)">Cartons 50×40×30 cm, 20GP</td><td style="padding:6px;border-top:1px solid var(--line)">Straight grid 392</td><td style="padding:6px;border-top:1px solid var(--line);color:var(--ok)">494 (89% of space)</td></tr>
+</tbody></table></div>
+<p style="font-weight:500;margin:14px 0 4px">Open tops, flat racks and lashing (worked by hand, tool result live)</p>
+<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="color:var(--mute);text-align:left"><th style="padding:6px">Test</th><th style="padding:6px">Hand check</th><th style="padding:6px">OpenLoad</th></tr></thead><tbody id="bench2"></tbody></table></div>
+<p style="color:var(--mute);font-size:14px;margin:8px 0 0">Open top and flat rack sizes and payloads: Hapag-Lloyd published figures (20OT 30,050 kg, 40OT 28,450 kg, 20FR 42,100 kg, 40FR 49,100 kg). Units differ by maker: check the data plate.</p>
+<p style="color:var(--mute);font-size:14px;margin:10px 0 0">Exact fits can leave only a few centimetres spare. Choose a 2 cm or 5 cm gap between pieces for handling clearance: it is applied between pieces, not against the walls, and can reduce the count (for example Ø58 cm drums drop from 4 to 3 across a 2.35 m box). Packing is a proven heuristic: no tool can guarantee the single best arrangement.</p></details></section>
+<section class="card" id="nfCard" hidden><h2>Did not fit</h2><p style="margin:6px 0 0;color:var(--mute);font-size:15px">These pieces are not in any container above. Nothing is hidden.</p><ul class="nf" id="nf"></ul></section>
+</main>
+<style>footer{border-top:1px solid var(--line);margin-top:20px;padding:20px 0 36px;font-size:14px;color:var(--mute)}footer a{color:var(--steel)}</style>
+<footer><div class="wrap">
+<p style="margin:0 0 6px"><b style="color:var(--ink);font-weight:500">© 2026 Mohan Ekanathan.</b> All rights reserved. Free to use online; the code may not be copied or reused without permission. <a href="https://www.linkedin.com/in/mohanekanathan/">Connect on LinkedIn</a></p>
+<p style="margin:0 0 8px"><b style="color:var(--ink);font-weight:600">Important: planning aid only.</b> This tool gives an estimate for planning. It is not a certified load plan, lashing calculation or engineering advice, and it is not approved by any carrier, classification society or authority. Results depend on the data you enter; wrong sizes, weights or cargo rules give wrong results. Container sizes and payloads are typical published values and vary by unit, so always check the container's CSC plate and the carrier's equipment data. Loading, lashing and securing must follow the IMO/ILO/UNECE CTU Code, carrier and terminal rules, and local law, and must be planned, checked and signed off by a competent person before the container is closed or shipped. You use this tool at your own risk. To the extent allowed by law, the author accepts no liability for loss, damage, injury, delay or cost arising from its use. Your data stays in your browser and is never sent to a server.</p>
+<p class="credits" style="margin:8px 0 0;font-size:13px">Open-source credits: <a href="https://threejs.org/">three.js</a> (MIT), <a href="https://github.com/parallax/jsPDF">jsPDF</a> (MIT), <a href="https://sheetjs.com/">SheetJS</a> (Apache 2.0), <a href="https://tabler.io/icons">Tabler Icons</a> (MIT), <a href="https://github.com/IBM/plex">IBM Plex</a> fonts (SIL Open Font License). Data sources: IMO/ILO/UNECE CTU Code; Hapag-Lloyd container, flat rack and weight distribution publications; ISO 1496-1. All trademarks belong to their owners.</p>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="engine.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=(n,d=1)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:0});
+const PAL=['#2f7fc1','#e0662b','#3a9e6a','#8e5cc4','#c9a227','#d04f7d','#2aa6a6','#7a8a2e','#b5651d','#5b6bd6','#9c3d3d','#4f8f8f'];
+const SAMPLE={items:[{id:1,type:'crate',desc:'Pump spare parts crate',L:220,W:120,H:140,kg:950,q:2,st:0,lay:2,dg:0,fr:0},{id:2,type:'drum',desc:'Lube oil drums',L:58,W:58,H:88,kg:210,q:8,st:1,lay:2,dg:1,fr:0},{id:3,type:'long',desc:'Pipe bundles',L:580,W:60,H:50,kg:800,q:3,st:1,lay:0,dg:0,fr:0},{id:4,type:'pallet',desc:'Gaskets and seals',L:120,W:100,H:110,kg:420,q:4,st:1,lay:2,dg:0,fr:1}],r:{cur:'USD',f:{'20GP':[1350,420],'40GP':[2150,560],'40HC':[2250,560]}}};
+let S=null;try{S=JSON.parse(localStorage.getItem('olp.v1'))}catch(e){}if(!S||typeof S!=='object')S={};S.o=S.o||{};
+let SS=null;try{SS=JSON.parse(sessionStorage.getItem('olp.s'))}catch(e){}
+S.items=SS&&Array.isArray(SS.items)?SS.items:[];S.runSnap=SS&&SS.runSnap||'';S.runVerdict=SS&&SS.runVerdict||'';
+const emptyShip=!S.items.length;
+$('sampleNote').hidden=true;
+const notRun=!emptyShip&&(!S.runSnap||S.runSnap!==JSON.stringify(S.items));
+const HEAVY=+(S.o&&S.o.heavy)||5000;
+const ALL=S.items.map((x,i)=>({...x,fr:+x.fr?1:0,L:+x.L,W:+x.W,H:+x.H,kg:+x.kg,q:Math.max(1,Math.round(+x.q)||1),st:+x.st?1:0,lay:+x.lay||0,top:+x.top||0,li:i,col:PAL[i%PAL.length],name:String(x.desc||OLP.T[x.type]?.n||'Cargo')}));
+const ANS=SS&&SS.ans||{};OLP.applyAns(ALL,ANS,{heavy:HEAVY});OLP.setPayCap(ANS.split==='split'?20000:0);const SPL=OLP.special(ALL,{heavy:HEAVY});const items=SPL.closed,offPlan=SPL.bb;
+const boxCost=k=>({'20GP':1,'40GP':2,'40HC':2.1})[k];
+
+const {T,C,packAll,stats}=OLP;OLP.setItems(items);OLP.setCost(boxCost);
+const gap0=S.o.clr!==undefined?+S.o.clr:0;$('selGap').value=String(gap0);OLP.setClear(gap0);
+let plan=null,cur=0,step=0;
+function solve(){const sel=$('selBox').value;let base={boxes:[],nf:[]};
+ if(items.length)base=sel!=='auto'?packAll(sel):(OLP.plans()[0]||packAll('20GP'));
+ const sps=[OLP.planSp(SPL.ot,'ot'),OLP.planSp(SPL.fr,'fr')].filter(Boolean);
+ plan={boxes:[...base.boxes,...sps.flatMap(p=>p.boxes)],nf:[...base.nf,...sps.flatMap(p=>p.nf)]};}
+const ORD=['40HC','40GP','20GP','40OT','20OT','40FR','20FR'];
+function lab(){const m={};plan.boxes.forEach(b=>m[b.c.k]=(m[b.c.k]||0)+1);return ORD.filter(k=>m[k]).map(k=>m[k]+' × '+k).join(' + ')}
+function ohTxt(bx){const o=bx.oh;if(!o)return'';const a=[];if(o.h>0)a.push('over-height '+f1(o.h,0)+' cm');if(o.w>0)a.push('over-width '+f1(o.w,0)+' cm per side');if(o.l>0)a.push('overhang '+f1(o.l,0)+' cm');return a.length?a.join(', '):'In gauge'}
+const GW=243.8;
+
+let renderer,scene,cam,ctrl,group,meshes=[],reds=[],hl=null,lashG=null,LR=null;
+const MC={};const mat=(c,o)=>{const k=c+'|'+(o?JSON.stringify(o):'');return MC[k]||(MC[k]=new THREE.MeshLambertMaterial(Object.assign({color:new THREE.Color(c)},o||{})))};
+const EM=()=>MC.__e||(MC.__e=new THREE.LineBasicMaterial({color:0x14202b,transparent:true,opacity:.35}));
+function bx3(g,w,h,d,x,y,z,m,edge){const me=new THREE.Mesh(new THREE.BoxGeometry(Math.max(w,.1),Math.max(h,.1),Math.max(d,.1)),m);me.position.set(x,y,z);if(edge)me.add(new THREE.LineSegments(new THREE.EdgesGeometry(me.geometry),EM()));g.add(me);return me}
+function cyl(g,r,h,x,y,z,m,rotZ,seg){const me=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg||20),m);me.position.set(x,y,z);if(rotZ)me.rotation.z=Math.PI/2;g.add(me);return me}
+let hazTex=null;function haz(){if(hazTex)return hazTex;const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#f2c200';x.fillRect(0,0,64,64);x.fillStyle='#1a1a1a';for(let i=-64;i<128;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i+16,0);x.lineTo(i+16-64,64);x.lineTo(i-64,64);x.fill()}hazTex=new THREE.CanvasTexture(c);hazTex.wrapS=hazTex.wrapT=THREE.RepeatWrapping;hazTex.repeat.set(4,1);return hazTex}
+function simpleShape(b,L,H,W){const g=new THREE.Group();bx3(g,L-.6,H-.6,W-.6,0,0,0,mat(b.col),true);return g}
+function palletBase(g,L,W,hb,y0){const wood=mat('#b98a55'),dark=mat('#8c6339');
+ for(const z of [-W/2+5,0,W/2-5])bx3(g,L,hb*.55,10,0,y0+hb*.275,z,dark);
+ const n=Math.max(3,Math.round(W/22));for(let i=0;i<n;i++){const z=-W/2+W/(n*2)+i*W/n;bx3(g,L,hb*.3,W/n*.7,0,y0+hb*.55+hb*.15,z,wood)}
+ for(const x of [-L/2+6,L/2-6])bx3(g,10,hb*.3,W,x,y0+hb*.15,0,wood);}
+function shape(b,L,H,W){const g=new THREE.Group(),t=b.type,y0=-H/2,c=b.col;
+ if(t==='pallet'||t==='ibc'){const hb=Math.min(15,H*.25);palletBase(g,L,W,hb,y0);
+  if(t==='pallet'){bx3(g,L-2,H-hb-1,W-2,0,y0+hb+(H-hb)/2,0,mat(c,{transparent:true,opacity:.92}),true);bx3(g,L-1.4,(H-hb)*.08,W-1.4,0,y0+hb+(H-hb)*.5,0,mat('#e8eef3',{transparent:true,opacity:.55}))}
+  else{const th=H-hb-2;bx3(g,L-8,th-4,W-8,0,y0+hb+th/2,0,mat('#f4f6f8',{transparent:true,opacity:.9}));
+   const cg=new THREE.Group();const lm=new THREE.LineBasicMaterial({color:0x7c8790});const pts=[];const x0=-L/2+1,x1=L/2-1,z0=-W/2+1,z1=W/2-1,ya=y0+hb,yb=y0+H;
+   for(let i=0;i<=4;i++){const x=x0+(x1-x0)*i/4;pts.push(x,ya,z0,x,yb,z0,x,ya,z1,x,yb,z1)}for(let i=0;i<=4;i++){const z=z0+(z1-z0)*i/4;pts.push(x0,ya,z,x0,yb,z,x1,ya,z,x1,yb,z)}
+   for(let i=0;i<=3;i++){const y=ya+(yb-ya)*i/3;pts.push(x0,y,z0,x1,y,z0,x0,y,z1,x1,y,z1,x0,y,z0,x0,y,z1,x1,y,z0,x1,y,z1)}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));cg.add(new THREE.LineSegments(geo,lm));g.add(cg);
+   bx3(g,L*.3,6,1,0,y0+hb+th*.6,W/2+.6,mat(c))}
+  return g}
+ if(t==='crate'){bx3(g,L-.6,H-.6,W-.6,0,0,0,mat('#c99a5b'),true);const d=mat('#9a6d38');
+  for(const f of [.2,.8])bx3(g,L+.4,H*.07,W+.4,0,y0+H*f,0,d);for(const x of [-L/2+4,L/2-4])for(const z of [-W/2+4,W/2-4])bx3(g,8,H,8,x,0,z,d);
+  bx3(g,L*.35,H*.12,1,0,H*.12,W/2+.8,mat(c));return g}
+ if(t==='carton'){bx3(g,L-.6,H-.6,W-.6,0,0,0,mat('#c8a06a'),true);bx3(g,L+.2,.6,W*.18,0,H/2,0,mat('#e3cfa4'));bx3(g,L*.3,H*.25,.6,0,0,W/2,mat(c));return g}
+ if(t==='drum'){const r=Math.min(L,W)/2;cyl(g,r*.98,H,0,0,0,mat(c),false,28);const rim=mat('#5c6670');
+  for(const f of [.33,.66]){const tr=new THREE.Mesh(new THREE.TorusGeometry(r*.98,1.1,6,28),rim);tr.rotation.x=Math.PI/2;tr.position.y=y0+H*f;g.add(tr)}
+  const top=new THREE.Mesh(new THREE.TorusGeometry(r*.93,1.3,6,28),rim);top.rotation.x=Math.PI/2;top.position.y=H/2;g.add(top);return g}
+ if(t==='bag'){const m=new THREE.Mesh(new THREE.SphereGeometry(.5,20,12),mat(c));m.scale.set(L*.98,H*1.15,W*.98);m.position.y=-H*.07;g.add(m);return g}
+ if(t==='long'){const nz=Math.max(1,Math.round(W/Math.min(W,H))),ny=Math.max(1,Math.round(H/Math.min(W,H)));const r=Math.min(W/nz,H/ny)/2*.96,pm=mat(c);
+  for(let i=0;i<nz;i++)for(let j=0;j<ny;j++)cyl(g,r,L,0,y0+r+j*2*r+(H-ny*2*r)/2,-W/2+r+i*2*r+(W-nz*2*r)/2,pm,true,14);
+  const sm=mat('#2b3640');for(const f of [.15,.5,.85])bx3(g,3,H+1,W+1,-L/2+L*f,0,0,sm);return g}
+ if(t==='mach'){const sk=Math.min(18,H*.12),st=mat('#3d464e');for(const z of [-W/2+6,W/2-6])bx3(g,L,sk,12,0,y0+sk/2,z,st);bx3(g,L*.08,sk,W,-L/2+L*.04,y0+sk/2,0,st);bx3(g,L*.08,sk,W,L/2-L*.04,y0+sk/2,0,st);
+  bx3(g,L*.9,H-sk-1,W*.86,0,y0+sk+(H-sk)/2,0,mat('#8a949c'),true);bx3(g,L*.25,(H-sk)*.3,W*.5,-L*.2,y0+H-(H-sk)*.15-1,0,mat('#6f7a83'),true);bx3(g,L*.9,2,W*.87,0,y0+sk+2,0,mat(c));return g}
+ if(t==='coil'){const ro=Math.min(L,W)/2,ri=ro*.35;const sh=new THREE.Shape();sh.absarc(0,0,ro,0,Math.PI*2,false);const hole=new THREE.Path();hole.absarc(0,0,ri,0,Math.PI*2,true);sh.holes.push(hole);
+  const ge=new THREE.ExtrudeGeometry(sh,{depth:H*.9,bevelEnabled:false,curveSegments:24});const m=new THREE.Mesh(ge,mat('#9aa3ab'));m.rotation.x=-Math.PI/2;m.position.y=y0+H*.05;g.add(m);
+  bx3(g,L*.9,H*.05,W*.9,0,y0+H*.025,0,mat('#5d4630'));const band=new THREE.Mesh(new THREE.TorusGeometry(ro,1.4,6,28),mat(c));band.rotation.x=Math.PI/2;band.position.y=y0+H*.95;g.add(band);return g}
+ if(t==='oog'){bx3(g,L-.6,H-.6,W-.6,0,0,0,mat('#8d969e'),true);const hm=new THREE.MeshLambertMaterial({map:haz()});bx3(g,L+.4,H*.12,W+.4,0,y0+H*.12,0,hm);bx3(g,L*.3,H*.1,1,0,H*.3,W/2+.6,mat(c));return g}
+ bx3(g,L-.6,H-.6,W-.6,0,0,0,mat(c),true);return g}
+
+const view=$('view');
+function init3d(){if(!window.THREE){$('busy').textContent='The 3D viewer could not load. Check your connection and reload. The loading card below still works.';return false}
+ try{renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:true});if(!renderer.getContext())throw 0}catch(e){renderer=null;const n=document.createElement('div');n.className='nogl';n.innerHTML='<b>3D view not available on this device</b>WebGL is switched off or not supported in this browser. The loading card, lashing plan and PDF below still work. Try another browser to see the 3D view.';view.appendChild(n);return false}
+ renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));view.prepend(renderer.domElement);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(40,1,1,20000);
+ scene.add(new THREE.AmbientLight(0xffffff,0.62));const d=new THREE.DirectionalLight(0xffffff,0.62);d.position.set(-600,1200,900);scene.add(d);
+ if(THREE.OrbitControls){ctrl=new THREE.OrbitControls(cam,renderer.domElement);ctrl.enableDamping=false;ctrl.addEventListener('change',rend)}
+ new ResizeObserver(size).observe(view);size();return true}
+function size(){if(!renderer)return;const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();rend()}
+function rend(){if(renderer)renderer.render(scene,cam)}
+function build(){if(!renderer)return;if(group)scene.remove(group);group=new THREE.Group();scene.add(group);meshes=[];
+ const bx=plan.boxes[cur];if(!bx)return;const c=bx.c;
+ if(bx.sp==='fr'){const stl=mat('#3f5566');bx3(group,c.L,14,c.W,c.L/2,-7,c.W/2,stl);bx3(group,c.L-4,2,c.W-20,c.L/2,1,c.W/2,mat('#a87b4f'));
+  for(const x of [3,c.L-3]){bx3(group,6,c.H,c.W,x,c.H/2,c.W/2,mat('#5d7486',{transparent:true,opacity:.55}));for(const z of [6,c.W-6])bx3(group,12,c.H,12,x,c.H/2,z,stl)}
+  const rg=mat('#f2c200');for(let i=0;i<8;i++){const x=c.L*(i+0.5)/8;for(const z of [2,c.W-2])bx3(group,6,4,4,x,2,z,rg)}}
+ else{const shell=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(c.L,c.H,c.W)),new THREE.LineBasicMaterial({color:0x1f5f8b}));shell.position.set(c.L/2,c.H/2,c.W/2);group.add(shell);
+ const fl=new THREE.Mesh(new THREE.BoxGeometry(c.L,2,c.W),new THREE.MeshLambertMaterial({color:0xa87b4f}));fl.position.set(c.L/2,-1,c.W/2);group.add(fl);
+ const wall=new THREE.Mesh(new THREE.PlaneGeometry(c.W,c.H),new THREE.MeshLambertMaterial({color:0x9fb3c4,transparent:true,opacity:.35,side:THREE.DoubleSide}));wall.rotation.y=Math.PI/2;wall.position.set(0,c.H/2,c.W/2);group.add(wall);
+ if(bx.sp==='ot'){const bm=new THREE.LineBasicMaterial({color:0xc9a227});const n=Math.max(3,Math.round(c.L/120));const pts=[];for(let i=1;i<n;i++){const x=c.L*i/n;pts.push(x,c.H,0,x,c.H,c.W)}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));group.add(new THREE.LineSegments(geo,bm))}}
+ reds=[];if(bx.sp){const G0=group;const red=mat('#d0302f',{transparent:true,opacity:.45});const y0=bx.sp==='fr'?(c.W-GW)/2:0,y1=bx.sp==='fr'?(c.W+GW)/2:c.W;
+  bx.placed.forEach((b,i)=>{const group=new THREE.Group();reds[i]=group;G0.add(group);const rl=b.ol||b.l,rw=b.ow||b.w,x0=b.x,x1=b.x+rl,z0=b.y,z1=b.y+rw,top=b.z+b.h;
+   if(top>c.H+.5)bx3(group,rl+2,top-c.H,rw+2,x0+rl/2,c.H+(top-c.H)/2,z0+rw/2,red);
+   if(z0<y0-.5)bx3(group,rl+2,b.h,y0-z0,x0+rl/2,b.z+b.h/2,(z0+y0)/2,red);if(z1>y1+.5)bx3(group,rl+2,b.h,z1-y1,x0+rl/2,b.z+b.h/2,(z1+y1)/2,red);
+   if(x0<-.5)bx3(group,-x0,b.h,rw+2,x0/2,b.z+b.h/2,z0+rw/2,red);if(x1>c.L+.5)bx3(group,x1-c.L,b.h,rw+2,(x1+c.L)/2,b.z+b.h/2,z0+rw/2,red)})}
+ lashG=new THREE.Group();group.add(lashG);LR=lashOf(bx);buildLash();
+ const simple=bx.placed.length>150;
+ bx.placed.forEach(b=>{const rl=b.ol||b.l,rw=b.ow||b.w;const m=simple?simpleShape(b,rl,b.h,rw):shape(b,rl,b.h,rw);m.position.set(b.x+rl/2,b.z+b.h/2,b.y+rw/2);group.add(m);meshes.push(m)});
+ hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0xff6a13}));hl.visible=false;group.add(hl);
+ const seen={};$('legend').innerHTML=bx.placed.filter(b=>!seen[b.li]&&(seen[b.li]=1)).map(b=>`<span><i style="background:${b.col}"></i>${esc(b.name)}</span>`).join('')+(simple?'<span class="mute">Simple shapes: over 150 pieces</span>':'');
+ setView('iso');}
+function setView(v){if(!plan||!plan.boxes[cur])return;const c=plan.boxes[cur].c,cx=c.L/2,cy=c.H/2,cz=c.W/2,r=Math.max(c.L,600)*0.95*Math.max(1,1.6/(cam.aspect||1.4));
+ const P={iso:[cx+r*0.3,c.H+r*0.55,cz+r*0.8],top:[cx,c.H+r*1.35,cz+0.01],side:[cx,cy,cz+r*1.25],door:[c.L+r*0.6,cy+40,cz]}[v];
+ cam.position.set(...P);cam.lookAt(cx,v==='top'?0:cy*0.6,cz);if(ctrl){ctrl.target.set(cx,v==='top'?0:cy*0.6,cz);ctrl.update()}rend();}
+function showStep(){if(!plan.boxes[cur])return;const n=plan.boxes[cur].placed.length;step=Math.max(0,Math.min(step,n));$('rng').value=step;
+ meshes.forEach((m,i)=>{m.visible=step===0||i<step;if(reds[i])reds[i].visible=m.visible});if(hl){const p=plan.boxes[cur].placed[step-1];hl.visible=step>0&&!!p;if(p){const rl=p.ol||p.l,rw=p.ow||p.w;hl.scale.set(rl+3,p.h+3,rw+3);hl.position.set(p.x+rl/2,p.z+p.h/2,p.y+rw/2)}}rend();
+ drawLash();const b=plan.boxes[cur].placed[step-1];
+ $('now').innerHTML=step===0?`<b>All ${n} piece${n===1?'':'s'} loaded</b> in ${esc(plan.boxes[cur].c.k)} ${cur+1} of ${plan.boxes.length}. Use the slider to load one piece at a time.`:`<b>Step ${step} of ${n}:</b> ${esc(b.name)} ${b.q>1?'('+b.n+'/'+b.q+')':''}. ${esc(where(b,plan.boxes[cur].c,plan.boxes[cur].sp))}`;
+ document.querySelectorAll('#steps li').forEach((li,i)=>li.classList.toggle('cur',i===step-1));}
+function where(b,c,sp){if(sp==='fr'){const mx=b.x+(b.ol||b.l)/2-c.L/2,my=b.y+(b.ow||b.w)/2-c.W/2;return `Crane onto the deck, ${Math.abs(mx)<2?'centred lengthwise':f1(Math.abs(mx)/100,2)+' m '+(mx<0?'towards end A':'towards end B')+' of centre'}, ${Math.abs(my)<2?'centred across':f1(Math.abs(my),0)+' cm '+(my<0?'left':'right')+' of centre'}${b.z>1?', on top, level '+b.cnt:', on bedding timber'}. Lash to the D-rings.`}
+ const xs=b.x<1?'against the front wall':f1(b.x/100,2)+' m from the front wall';
+ const ys=b.y<3?'left side':(b.y+b.w>c.W-3?'right side':f1(b.y/100,2)+' m from the left wall');
+ const zs=b.z<1?'on the floor':'on top, level '+b.cnt;
+ const turned=((b.ol||b.l)!==b.L||(b.ow||b.w)!==b.W||b.h!==b.H)?' Turned to fit.':'';
+ const ori=b.ori||(OLP.T[b.type]||{}).rot;const keep=ori==='fixed'?' Keep upright, do not turn.':ori==='up'?' Keep upright.':ori==='len'?' Keep lengthwise.':'';const frg=b.fr?' Fragile: nothing on top.':'';
+ return `Place ${xs}, ${ys}, ${zs}.${turned}${keep}${frg}`;}
+
+function render(){const bx=plan.boxes[cur];$('cargoLine').innerHTML='<b>Cargo in this plan:</b> '+ALL.filter(x=>!offPlan.includes(x)).map(x=>esc(x.q+' × '+x.name)).join(', ');if(offPlan.length)$('cargoLine').innerHTML+='<br><span style="color:var(--bad);font-size:14px">Breakbulk / heavy lift, not in any container: '+offPlan.map(x=>esc(x.q+' × '+x.name+' at '+Number(x.kg).toLocaleString('en-US')+' kg')).join(', ')+'. Over the heaviest flat rack (49,100 kg).</span>';if(S.runVerdict==='Go LCL')$('cargoLine').innerHTML+='<br><span style="color:var(--mute);font-size:14px">Your decision was LCL. This shows how the same cargo would load if you choose FCL instead.</span>';
+ $('tabs').innerHTML=plan.boxes.map((b,i)=>`<button role="tab" aria-selected="${i===cur}" class="${i===cur?'sel':''}" data-i="${i}">${esc(b.c.k)} ${i+1}</button>`).join('');
+ const nfN=plan.nf.length,tot=plan.boxes.reduce((s,b)=>s+b.placed.length,0)+nfN;
+ if(!bx){$('met').innerHTML='';$('flags').innerHTML='<li class="b"><i class="ti ti-crane"></i><span>Every piece is over the heaviest flat rack: plan breakbulk or heavy lift.</span></li>';$('steps').innerHTML='';$('busy').textContent='No container or flat rack can take this cargo.';$('lashCard').hidden=true;renderNF();return}
+ const s=stats(bx),c=bx.c;
+ $('met').innerHTML=[['Containers',lab()],['Pieces loaded',(tot-nfN)+' of '+tot],['Floor used',f1(s.floor,0)+'%',s.floor],['Volume used',f1(s.util,0)+'%',s.util],['Payload used',f1(s.wt,0)+'%',s.wt],['Load length',f1(s.len/100,2)+' m'],['Weight in box',f1(s.kg,0)+' kg']].concat(bx.sp?[['Gauge',ohTxt(bx)]]:[]).map(a=>`<div><span>${a[0]}</span><b class="num">${a[1]}</b>${a[2]!==undefined?`<div class="gauge"><i style="width:${Math.min(100,a[2])}%"></i></div>`:''}</div>`).join('');
+ const fl=[];
+ if(bx.sp==='fr'){fl.push(['w','ti-crane','Flat rack: crane-loaded. Keep the centre of gravity in the middle of the deck, lengthwise and across.']);if(bx.allow&&bx.kg>bx.allow+1)fl.push(['b','ti-weight',`${f1(bx.kg,0)} kg on ${f1(bx.oh.len/100,1)} m of deck is over about ${f1(bx.allow,0)} kg for that length. Spread the load with bedding beams and check the carrier load distribution table.`])}
+ if(bx.sp==='ot')fl.push(['w','ti-crane',bx.oh.h>0?'Open top: crane through the roof. Cargo stands '+f1(bx.oh.h,0)+' cm above the roof line: tarpaulin raised, booked as out of gauge.':'Open top: crane-load through the roof, then refit the roof bows and tarpaulin.']);
+ if(bx.sp&&(bx.oh.h||bx.oh.w||bx.oh.l))fl.push(['w','ti-ruler-measure','Out of gauge: '+ohTxt(bx)+'. Red in the 3D view. Book as OOG; lost slots may be charged.']);
+ if(Math.abs(s.dx)>10)fl.push(['w','ti-arrows-left-right',`Centre of gravity is ${f1(Math.abs(s.dx),0)}% of the length ${s.dx<0?'towards the front wall':'towards the doors'}. For a part load, brace the back of the load and confirm axle weights with the haulier.`]);
+ else if(Math.abs(s.dy)<=5)fl.push(['g','ti-target',`Centre of gravity ${f1(Math.abs(s.dx),0)}% from the middle lengthwise, ${f1(Math.abs(s.dy),0)}% sideways. Well balanced.`]);
+ else fl.push(['g','ti-target',`Lengthwise balance is good: centre of gravity ${f1(Math.abs(s.dx),0)}% from the middle.`]);
+ if(Math.abs(s.dy)>5)fl.push(['w','ti-arrows-left-right',`Load is heavier on the ${s.dy<0?'left':'right'} side by ${f1(Math.abs(s.dy),0)}% of the width. Rebalance across the floor.`]);
+ if(!bx.sp||bx.sp==='ot'){const rate=c.k[0]==='2'?4.8:3.0;bx.placed.filter(b=>b.kg/1000/rate>(b.ol||b.l)/100+0.01).slice(0,3).forEach(b=>{const need=b.kg/1000/rate,len=(b.ol||b.l)/100;
+  fl.push(need>len+2?['b','ti-weight',`${b.name}: ${f1(b.kg,0)} kg is over the floor rating (${rate} t per metre) even with 1 m of bedding each side. Use a steel-floor box or a flat rack, with carrier approval.`]:['w','ti-weight',`${b.name}: ${f1(b.kg,0)} kg needs bedding beams spreading it over at least ${f1(need,1)} m of floor (rating ${rate} t per metre; at most 1 m beyond each end).`])})}
+ if(bx.placed.some(b=>+b.dg))fl.push(['w','ti-flame','DG on board: segregate per the IMDG Code, placard the container and lodge the DG declaration.']);
+ if(bx.placed.some(b=>b.type==='long'))fl.push(['w','ti-arrows-horizontal','Long items: support at regular points and block both ends against movement.']);
+ if(nfN)fl.push(['b','ti-alert-triangle',`${nfN} piece(s) did not fit. See the list below the loading card.`]);
+ fl.push(['g','ti-link','Lashing plan for this unit (CTU Code, sea area C) is below the loading card.']);
+ $('flags').innerHTML=fl.map(f=>`<li class="${f[0]}"><i class="ti ${f[1]}" aria-hidden="true"></i><span>${esc(f[2])}</span></li>`).join('');
+ $('steps').innerHTML=bx.placed.map((b,i)=>`<li data-s="${i+1}"><span class="n">${i+1}</span><span class="sw" style="background:${b.col}"></span><div><b>${esc(b.name)}${b.q>1?' ('+b.n+' of '+b.q+')':''}</b><div class="m">${esc(where(b,c,bx.sp))} ${f1(b.kg,0)} kg · ${f1(b.ol||b.l,0)} × ${f1(b.ow||b.w,0)} × ${f1(b.h,0)} cm${b.st&&!b.fr?'':' · Nothing on top'}</div></div></li>`).join('');
+ $('rng').max=bx.placed.length;renderNF();renderLash();$('busy').hidden=true;build();showStep();}
+function renderNF(){const why={size:'too big for this container or its door',payload:'container payload reached',space:'no space left that meets its rules',limit:'more than 40 containers needed'};
+ $('nfCard').hidden=!plan.nf.length;$('nf').innerHTML=plan.nf.map(x=>`<li>${esc(x.p.name)} (${x.p.n} of ${x.p.q}): ${why[x.why]||'did not fit'}</li>`).join('');}
+
+function run(){if(notRun){$('busy').hidden=false;$('busy').innerHTML='<div><b style="display:block;font-size:20px;color:var(--ink);margin-bottom:6px">Run the decision first</b>Your cargo list has changed since the last Run decision, or it has not been run yet. Go back, press Run decision, then open the stuffing plan.<br><a class="btn pri" href="index.html" style="margin-top:12px">Go to cargo list</a></div>';$('now').hidden=true;$('steps').innerHTML='';$('met').innerHTML='';$('flags').innerHTML='';$('cargoLine').textContent='';return}
+ if(emptyShip){$('busy').hidden=false;$('busy').innerHTML='<div><b style="display:block;font-size:20px;color:var(--ink);margin-bottom:6px">'+(S.items.length?'No closed-container plan':'No cargo yet')+'</b>'+(S.items.length?'Every piece is heavy and goes on a flat rack or breakbulk, so there is no container to stuff here.':'Add your cargo lines on the cargo list page, then come back here for the 3D plan.')+'<br><a class="btn pri" href="index.html" style="margin-top:12px">Go to cargo list</a></div>';$('now').hidden=true;$('steps').innerHTML='';$('met').innerHTML='';$('flags').innerHTML='';return}$('busy').hidden=false;$('busy').textContent='Planning your load…';setTimeout(()=>{solve();cur=0;step=0;render()},30)}
+$('selBox').onchange=run;
+$('selGap').onchange=()=>{const v=+$('selGap').value;OLP.setClear(v);try{const st=JSON.parse(localStorage.getItem('olp.v1'))||{};st.o=st.o||{};st.o.clr=v;localStorage.setItem('olp.v1',JSON.stringify(st))}catch(e){}run()};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;step=0;render()});
+$('rng').oninput=()=>{step=+$('rng').value;showStep()};
+$('bPrev').onclick=()=>{step=Math.max(0,step-1);showStep()};
+$('bNext').onclick=()=>{step=Math.min(+$('rng').max,step+1);showStep()};
+$('bAll').onclick=()=>{step=0;showStep()};
+document.querySelector('.vbtn').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&renderer)setView(b.dataset.v)});
+$('bLash').onclick=()=>{LSHOW=!LSHOW;$('bLash').setAttribute('aria-pressed',LSHOW);$('bLash').style.background=LSHOW?'var(--hibg)':'';drawLash()};
+$('steps').addEventListener('click',e=>{const li=e.target.closest('[data-s]');if(!li)return;step=+li.dataset.s;showStep();view.scrollIntoView({behavior:'smooth',block:'center'})});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select'))return;if(e.key==='ArrowRight')$('bNext').click();if(e.key==='ArrowLeft')$('bPrev').click()});
+
+/* ---------- Lashing plan (CTU Code, sea area C) ---------- */
+let LS={type:'auto',msl:'',pt:'',mu:''};try{const o=JSON.parse(localStorage.getItem('olp.v1'))||{};if(o.o&&o.o.lash)LS=Object.assign(LS,o.o.lash)}catch(e){}
+function lashOpt(){return{type:LS.type,msl:LS.msl===''?null:+LS.msl,pt:LS.pt===''?null:+LS.pt,mu:LS.mu===''?null:+LS.mu}}
+function lashOf(bx){return OLP.lash(bx,lashOpt())}
+const DN0={fwd:'front',aft:'door end',left:'left',right:'right'},DNF={fwd:'end A',aft:'end B',left:'left',right:'right'};const dnm=()=>plan&&plan.boxes[cur]&&plan.boxes[cur].sp==='fr'?DNF:DN0;
+function blkTxt(r){const a=Object.keys(DN0).filter(d=>r.blk[d]).map(d=>dnm()[d]+(r.blk[d]===2?' (fill gap)':''));return a.length?'Blocked: '+a.join(', '):'Free standing'}
+function rowTxt(r){if(r.method==='blocked')return'Held by blocking'+(r.blk.aft?'':' + door-end fence');if(r.method==='friction')return'Friction holds; no lashing needed';
+ if(r.method==='top')return r.cnt+' top-over lashing'+(r.cnt>1?'s':'');return r.cnt+' direct lashings ('+Object.keys(DN0).filter(d=>r.n[d]).map(d=>r.n[d]+' '+dnm()[d]).join(', ')+')'}
+function lashGroups(L){const m=new Map();L.rows.forEach(r=>{const t=rowTxt(r),b=blkTxt(r),k=r.li+'|'+t+'|'+b;if(!m.has(k))m.set(k,{name:r.name,kg:r.kg,mu:r.mu,n:0,txt:t,blk:b,cnt:0,tip:r.tip,need:r.need});const g=m.get(k);g.n++;g.cnt+=r.cnt});return[...m.values()]}
+function lashHead(L){return `${L.tname.replace(/ \(.*/,'')}: MSL ${f1(L.msl,1)} kN, lashing point ${f1(L.ring,1)} kN, so each lashing counts ${f1(L.eff,1)} kN. Total ${L.total} lashing${L.total===1?'':'s'}`+(L.fenceN?` incl. a door-end fence of ${L.fenceN} web lashings (50 mm webbing on the 1,000 kg lashing points) for ${f1(L.fenceKg,0)} kg (${f1(L.fenceF/1000,1)} kN)`:'')+(L.fillN?`. Fill the gaps beside ${L.fillN} piece${L.fillN>1?'s':''} (up to ${f1(L.fillMax,0)} cm) with dunnage or dunnage bags`:'')+'.'}
+function renderLash(){const bx=plan.boxes[cur];if(!bx){$('lashCard').hidden=true;return}$('lashCard').hidden=false;const L=lashOf(bx);LR=L;buildLash();
+ $('lSum').innerHTML=[['Lashings',L.total],['Each lashing counts',f1(L.eff,1)+' kN'],['Door-end fence',bx.sp==='fr'?'No doors':L.fenceN?L.fenceN+' straps':'Not needed'],['Gaps to fill',L.fillN?L.fillN+' piece'+(L.fillN>1?'s':'')+', up to '+f1(L.fillMax,0)+' cm':'None'],['Pieces blocked',L.blocked+' of '+L.rows.length],['Side walls',bx.sp==='fr'?'No walls':L.wallOk?'OK':'Overloaded']].map(a=>`<div><span>${a[0]}</span><b class="num" style="font-size:17px;display:block;white-space:normal;overflow-wrap:anywhere">${esc(String(a[1]))}</b></div>`).join('');
+ $('lHead').textContent=lashHead(L);
+ $('lTab').innerHTML='<thead><tr><th>Piece</th><th>kg</th><th>µ</th><th>Force to hold, kN<br><span style="font-weight:400">along · across</span></th><th>Tips?</th><th>Blocking</th><th>Securing</th></tr></thead><tbody>'+lashGroups(L).map(g=>`<tr><td data-l="Piece"><b>${esc(g.name)}${g.n>1?' ×'+g.n:''}</b></td><td class="num" data-l="kg">${f1(g.kg,0)}</td><td class="num" data-l="Friction µ">${g.mu}</td><td class="num" data-l="Force to hold, kN (along · across)">${f1(g.need.fwd/1000,1)} · ${f1(g.need.left/1000,1)}</td><td data-l="Tips?">${g.tip.L||g.tip.T?[g.tip.L?'lengthwise':'',g.tip.T?'sideways':''].filter(Boolean).join(', '):'No'}</td><td data-l="Blocking">${esc(g.blk)}</td><td data-l="Securing"><b>${esc(g.txt)}</b>${g.n>1&&g.cnt?' <span style="color:var(--mute)">('+g.cnt+' in all)</span>':''}</td></tr>`).join('')+'</tbody>';
+ if(!L.wallOk)$('lHead').textContent+=' Side wall load '+f1(L.sideF/1000,0)+' kN is over 0.6 × payload ('+f1(L.wallF/1000,0)+' kN): lash heavy pieces instead of leaning on the walls.';
+ drawLash()}
+/* ---------- Lashings in 3D: straps, chains, lashing points, door-end fence, gap fill ---------- */
+let LSHOW=true,lashParts=[],fenceG=null;
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function strap(g,a,b,m,w){const len=a.distanceTo(b);if(len<1)return;const me=new THREE.Mesh(new THREE.BoxGeometry(w||5,0.8,len),m);me.position.copy(a.clone().add(b).multiplyScalar(.5));me.lookAt(b);g.add(me)}
+function chain(g,a,b){const len=a.distanceTo(b);if(len<1)return;const cm=mat('#4b5560'),n=Math.max(2,Math.floor(len/9));const dir=b.clone().sub(a).normalize();
+ for(let i=0;i<n;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(2.6,0.9,5,10),cm);t.position.copy(a.clone().add(dir.clone().multiplyScalar((i+.5)*len/n)));t.lookAt(t.position.clone().add(dir));t.rotateY(Math.PI/2);if(i%2)t.rotateZ(Math.PI/2);g.add(t)}}
+function ring(g,p,fr){const r=new THREE.Mesh(new THREE.TorusGeometry(fr?4.5:3,1.2,6,12),mat(fr?'#f2c200':'#c9d2da'));r.position.copy(p);r.rotation.x=Math.PI/2;g.add(r)}
+function line3(g,a,b,isChain,m){if(isChain)chain(g,a,b);else strap(g,a,b,m)}
+function buildLash(){if(!lashG||!plan.boxes[cur])return;while(lashG.children.length)lashG.remove(lashG.children[0]);lashParts=[];fenceG=null;
+ const bx=plan.boxes[cur],c=bx.c,L=LR;if(!L)return;const fr=bx.sp==='fr',isChain=L.type!=='web',sm=mat('#ff6a13'),dm=mat('#eef1f4',{transparent:true,opacity:.9});
+ const clampX=x=>Math.max(2,Math.min(c.L-2,x)),clampZ=z=>Math.max(2,Math.min(c.W-2,z)),tb=Math.tan(30*Math.PI/180);
+ bx.placed.forEach((p,i)=>{const g=new THREE.Group(),r=L.rows[i];lashG.add(g);lashParts[i]=g;if(!r)return;
+  const l=p.ol||p.l,w=p.ow||p.w,x0=p.x,x1=p.x+l,z0=p.y,z1=p.y+w,top=p.z+p.h,att=Math.max(p.z+8,top-4),drop=att;
+  if(r.method==='top'){const n=Math.min(r.cnt,8);for(let k=0;k<n;k++){const x=x0+l*(k+.5)/n,za=clampZ(z0-10),zb=clampZ(z1+10);
+    const P=[V3(x,0.5,za),V3(x,top+.5,z0),V3(x,top+.5,z1),V3(x,0.5,zb)];strap(g,P[0],P[1],sm);strap(g,P[1],P[2],sm);strap(g,P[2],P[3],sm);ring(g,P[0],fr);ring(g,P[3],fr)}}
+  else if(r.method==='direct'){
+   /* A lashing that stops movement one way is fixed on the opposite face and anchored beyond it. */
+   const spec={fwd:{face:'x',v:x1,s:1},aft:{face:'x',v:x0,s:-1},left:{face:'z',v:z1,s:1},right:{face:'z',v:z0,s:-1}};
+   for(const d in spec){const k=r.n[d];if(!k)continue;const S=spec[d];
+    for(let j=0;j<k;j++){const f=k===1?.5:j/(k-1);
+     if(S.face==='x'){const z=z0+8+(w-16)*f,side=z<(z0+z1)/2?-1:1;const a=V3(S.v,att,z),b=V3(clampX(S.v+S.s*drop),0.6,clampZ(z+side*drop*tb));line3(g,a,b,isChain,sm);ring(g,b,fr)}
+     else{const x=x0+8+(l-16)*f,side=x<(x0+x1)/2?-1:1;const a=V3(x,att,S.v),b=V3(clampX(x+side*drop*tb),0.6,clampZ(S.v+S.s*drop));line3(g,a,b,isChain,sm);ring(g,b,fr)}}}}
+  /* Gap fill: dunnage bags or timber where the plan says fill the gap. */
+  (L.fillAt||[]).filter(f=>f.i===i).forEach(f=>{const gp=f.gp;let pos,sz;
+   if(f.d==='left'){sz=[l-4,p.h-4,gp-2];pos=[x0+l/2,p.z+p.h/2,z0-gp/2]}else if(f.d==='right'){sz=[l-4,p.h-4,gp-2];pos=[x0+l/2,p.z+p.h/2,z1+gp/2]}
+   else if(f.d==='fwd'){sz=[gp-2,p.h-4,w-4];pos=[x0-gp/2,p.z+p.h/2,z0+w/2]}else{sz=[gp-2,p.h-4,w-4];pos=[x1+gp/2,p.z+p.h/2,z0+w/2]}
+   if(sz.every(v=>v>0.5)){const m=new THREE.Mesh(new THREE.BoxGeometry(...sz),dm);m.position.set(...pos);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x8a96a2})));g.add(m)}})});
+ /* Door-end fence: straps across the load face between the door-end lashing points. */
+ if(L.fenceN&&!fr){fenceG=new THREE.Group();lashG.add(fenceG);const xf=Math.min(c.L-3,Math.max(0,...bx.placed.map(p=>p.x+(p.ol||p.l)))+3),hmax=Math.max(40,...bx.placed.map(p=>p.z+p.h)),n=L.fenceN;
+  const tim=mat('#b98a55');for(const z of [c.W*.2,c.W*.5,c.W*.8])bx3(fenceG,4,Math.min(hmax,c.H)-6,9,xf,(Math.min(hmax,c.H))/2,z,tim);
+  for(let k=0;k<n;k++){const y=Math.min(hmax-8,20+(hmax-30)*(n===1?.5:k/(n-1)));const a=V3(xf+3,y,2),b=V3(xf+3,y,c.W-2);strap(fenceG,a,b,sm,5);ring(fenceG,a,false);ring(fenceG,b,false)}}
+ lashVis()}
+function lashVis(){const n=meshes.length;lashParts.forEach((g,i)=>{if(g)g.visible=LSHOW&&meshes[i]&&meshes[i].visible});if(fenceG)fenceG.visible=LSHOW&&(step===0||step>=n);if(lashG)lashG.visible=LSHOW}
+function drawLash(){lashVis();rend()}
+function lashUI(){const T0=OLP.LASH.types;$('lType').innerHTML='<option value="auto">Auto (web or chain)</option>'+Object.entries(T0).map(([k,t])=>`<option value="${k}">${esc(t.n.replace(/ \(.*/,''))}</option>`).join('');
+ $('lType').value=LS.type;$('lMsl').value=LS.msl;$('lPt').value=LS.pt;$('lMu').value=LS.mu;
+ const upd=()=>{LS={type:$('lType').value,msl:$('lMsl').value,pt:$('lPt').value,mu:$('lMu').value};try{const st=JSON.parse(localStorage.getItem('olp.v1'))||{};st.o=st.o||{};st.o.lash=LS;localStorage.setItem('olp.v1',JSON.stringify(st))}catch(e){}if(plan)renderLash()};
+ ['lType','lMsl','lPt','lMu'].forEach(id=>$(id).onchange=upd);
+ $('lType').addEventListener('change',()=>{const t=T0[$('lType').value];$('lMsl').placeholder=t?t.msl:'auto';$('lPt').placeholder=t?t.pt:'auto';});}
+lashUI();
+/* ---------- Live benchmark rows for open tops, flat racks and lashing ---------- */
+function bench(){const keep=items;const mk=a=>a.map((x,i)=>({li:i,name:x.type,st:0,lay:0,q:1,fr:0,...x}));const out=[];
+ try{let s=OLP.special(mk([{type:'crate',L:300,W:200,H:280,kg:3000,q:2,ori:'fixed'}]),{heavy:5000});let p=OLP.planSp(s.ot,'ot');out.push(['2 crates 300×200×280 cm, 3 t each','1 × 40OT, 46 cm over-height (280 − 234)',p.boxes.length+' × '+p.k+', '+f1(p.boxes[0].oh.h,0)+' cm over-height']);
+  s=OLP.special(mk([{type:'mach',L:400,W:220,H:250,kg:18000}]),{heavy:5000});p=OLP.planSp(s.fr,'fr');out.push(['Skid 400×220×250 cm, 18 t','1 × 20FR, 27 cm over-height (250 − 223)',p.boxes.length+' × '+p.k+', '+f1(p.boxes[0].oh.h,0)+' cm over-height']);
+  s=OLP.special(mk([{type:'oog',L:600,W:300,H:200,kg:4000}]),{heavy:5000});p=OLP.planSp(s.fr,'fr');out.push(['Piece 600×300 cm, 4 t','1 × 40FR (too long for 20FR), 28 cm over-width per side',p.boxes.length+' × '+p.k+', '+f1(p.boxes[0].oh.w,0)+' cm per side']);
+  s=OLP.special(mk([{type:'oog',L:600,W:300,H:200,kg:60000}]),{heavy:5000});out.push(['Piece of 60 t','Breakbulk (over 49,100 kg flat rack payload)',s.bb.length?'Breakbulk':'Flat rack']);
+  s=OLP.special(mk([{type:'mach',L:300,W:180,H:200,kg:5000}]),{heavy:5000});p=OLP.planSp(s.fr,'fr');let L=OLP.lash(p.boxes[0],{type:'ch10'});
+  out.push(['Lashing: 5 t skid 300×180×200 on 20FR, µ 0.3, chain LC 63 kN capped at the 5,000 kg D-ring (49 kN), 45° up, 30° off','Need 17.4 kN along, 28.2 kN across; each chain holds 37.8 kN → 1 per direction, 2 minimum → 8',f1(L.rows[0].n.fwd+L.rows[0].n.aft+L.rows[0].n.left+L.rows[0].n.right,0)+' chains']);
+  OLP.setItems(mk([{type:'pallet',L:120,W:100,H:140,kg:650,q:20}]));p=OLP.plans()[0];L=OLP.lash(p.boxes[0],{type:'web'});
+  out.push(['Lashing: 20 pallets 650 kg in 40GP, tight stow, µ 0.45, web lashings on 1,000 kg points','All blocked; door-end fence 13,000 kg × 9.81 × (0.4 − 0.45 × 0.2) = 39.5 kN ÷ 9.81 kN → 5 straps',L.blocked+' blocked, fence '+L.fenceN+' straps'])}catch(e){out.push(['Benchmark error',String(e),''])}
+ OLP.setItems(keep);$('bench2').innerHTML=out.map(r=>`<tr><td style="padding:6px;border-top:1px solid var(--line)">${esc(r[0])}</td><td style="padding:6px;border-top:1px solid var(--line)">${esc(r[1])}</td><td style="padding:6px;border-top:1px solid var(--line);color:var(--ok)">${esc(r[2])}</td></tr>`).join('')}
+
+let dl=null;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+async function save(name,data){if(!dl){try{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);$('msg').textContent='Downloaded '+name+'.'}catch(e){$('msg').textContent='Could not download the file here. Try another browser.'}return}
+ try{await dl.save({filename:name,data});$('msg').textContent='Saved '+name+'.'}catch(e){$('msg').textContent=e&&e.code==='declined'?'Save cancelled.':e&&e.code==='host_unavailable'?'This app cannot save files. Open the page in a browser to save it.':'Could not save the file. Try again.'}}
+function snap(v,mime){if(!renderer)return null;renderer.setSize(1200,750,false);cam.aspect=1.6;cam.updateProjectionMatrix();const keep=step;step=0;renderer.setClearColor(0xffffff,1);meshes.forEach(m=>{m.visible=true});reds.forEach(r=>{if(r)r.visible=true});lashVis();if(hl)hl.visible=false;setView(v);const u=renderer.domElement.toDataURL(mime||'image/jpeg',0.92);renderer.setClearColor(0x000000,0);size();step=keep;setView('iso');showStep();return u}
+$('bPng').onclick=()=>{if(!renderer){$('msg').textContent='The 3D view is not available.';return}const keep=step;step=0;showStep();setView('iso');renderer.domElement.toBlob(b=>{step=keep;showStep();save('stuffing-plan-'+plan.boxes[cur].c.k+'-'+(cur+1)+'.png',b)},'image/png')};
+$('bCopy').onclick=async()=>{const bx=plan.boxes[cur];if(!bx)return;const t=`Stuffing plan: ${bx.c.k} ${cur+1} of ${plan.boxes.length}\n`+bx.placed.map((b,i)=>`${i+1}. ${b.name}${b.q>1?' ('+b.n+'/'+b.q+')':''}: ${where(b,bx.c,bx.sp)} ${f1(b.kg,0)} kg`).join('\n')+`\nMade with the Shipment Decision & Container Stuffing Planner by Mohan Ekanathan`;
+ try{await navigator.clipboard.writeText(t);$('msg').textContent='Loading card copied.'}catch(e){$('msg').textContent='Copy was blocked here.'}};
+$('bPdf').onclick=async()=>{if(!window.jspdf){$('msg').textContent='The PDF maker did not load. Reload and try again.';return}
+ $('msg').textContent='Building the PDF…';const keepCur=cur;
+ const doc=new jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=14;let y=0;
+ const head=(t)=>{doc.setFillColor(31,95,139);doc.rect(0,0,W,20,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(t,M,13);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Container Stuffing Planner · by Mohan Ekanathan',W-M,13,{align:'right'});doc.setTextColor(20,32,43);y=28};
+ const foot=()=>{doc.setFontSize(7.5);doc.setTextColor(90,104,116);doc.text(doc.splitTextToSize('Planning aid only: an estimate, not a certified load plan, lashing calculation or engineering advice, and not approved by any carrier or authority. Check the CSC plate and carrier data. Loading and securing must follow the CTU Code, carrier and terminal rules and local law, and be checked and signed off by a competent person. Use at your own risk; the author accepts no liability. © 2026 Mohan Ekanathan.',W-2*M),M,284);doc.setTextColor(20,32,43)};
+ const line=(t,size=10,bold=false,gap=5)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);const ls=doc.splitTextToSize(t,W-2*M);if(y+ls.length*gap>280){foot();doc.addPage();head('Loading card (continued)')}doc.text(ls,M,y);y+=ls.length*gap};
+ for(let i=0;i<plan.boxes.length;i++){cur=i;build();const bx=plan.boxes[i],s=stats(bx);if(i>0)doc.addPage();
+  head(`Stuffing plan: ${bx.c.k} ${i+1} of ${plan.boxes.length}`);
+  line(`${bx.c.n}. Inside ${f1(bx.c.L,0)} × ${f1(bx.c.W,0)} × ${f1(bx.c.H,0)} cm. Payload ${f1(bx.c.pay,0)} kg. Planned ${new Date().toLocaleDateString('en-GB')}.`,10);
+  line(`${bx.placed.length} piece${bx.placed.length===1?'':'s'} · ${f1(s.kg,0)} kg (${f1(s.wt,0)}% payload) · ${f1(s.vol,2)} CBM (${f1(s.util,0)}% volume) · load length ${f1(s.len/100,2)} m · CoG ${f1(Math.abs(s.dx),0)}% from middle lengthwise, ${f1(Math.abs(s.dy),0)}% sideways`,10,true);
+  y+=2;const a=snap('iso'),b=snap('top');const iw=(W-2*M-6)/2,ih=iw/1.6;
+  if(a){doc.addImage(a,'JPEG',M,y,iw,ih);doc.addImage(b,'JPEG',M+iw+6,y,iw,ih);doc.setFontSize(8);doc.text('3D view',M,y+ih+4);doc.text('Top view (front wall on the left)',M+iw+6,y+ih+4);y+=ih+10}
+  line('Loading card',13,true,6);line(bx.sp==='fr'?'Positions are from the centre of the deck. End A is the end with the first piece.':'Positions from the front wall (closed end) and the left wall, standing at the doors looking in.',9,false,4.5);y+=1;
+  const LP=lashOf(bx);
+  bx.placed.forEach((p,k)=>line(`${k+1}. ${p.name}${p.q>1?' ('+p.n+' of '+p.q+')':''} · ${f1(p.kg,0)} kg · ${f1(p.ol||p.l,0)}×${f1(p.ow||p.w,0)}×${f1(p.h,0)} cm${p.st?'':' · nothing on top'}${+p.dg?' · DG':''}${+p.fr?' · fragile':''}. ${where(p,bx.c,bx.sp)}`,9.5,false,4.6));
+  y+=3;line('Lashing plan · CTU Code, sea area C',13,true,6);line(lashHead(LP),9.5,false,4.6);lashGroups(LP).forEach(g=>line(`${g.name} x ${g.n} · ${f1(g.kg,0)} kg · friction ${g.mu} · ${g.blk} · ${g.txt}`,9,false,4.4));
+  line('Lashing plan: read before use. This is a planning estimate based on the CTU Code method for sea area C. It is not a certified securing plan. It assumes the cargo, packaging and container are sound, the centre of gravity is at the middle of each piece, and the friction, lashing ratings (MSL) and lashing-point strengths are as shown. The drawing shows approximate lashing routes, not exact positions. Real angles, edge protection, worn gear and weak lashing points can lower capacity. Heavy, out-of-gauge, dangerous and high-value cargo needs a lashing plan made by a competent person and accepted by the carrier. Check every lashing on site and retension it before departure.',8,false,3.8);
+  foot();}
+ if(plan.nf.length){doc.addPage();head('Did not fit');plan.nf.forEach(x=>line(`${x.p.name} (${x.p.n} of ${x.p.q}): ${x.why}`,10));foot()}
+ cur=keepCur;build();showStep();
+ await save('stuffing-plan.pdf',doc.output('blob'));};
+
+if(init3d()!==false){}run();bench();
+}
+</script>
+</body>
+</html>
