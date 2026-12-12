@@ -46,7 +46,8 @@ function packOne(list,c,mode,rev){const placed=[],eps=[[0,0,0]],left=[];let kg=0
   for(const e of [[b.x+b.l,b.y,b.z],[b.x,b.y+b.w,b.z],[b.x,b.y,b.z+b.h]]){if(e[0]<c.L-1&&e[1]<c.W-1&&e[2]<c.H-1&&!eps.some(q=>q[0]===e[0]&&q[1]===e[1]&&q[2]===e[2]))eps.push(e)}}
  return{placed,left,kg};}
 function cog(pl,c){let m=0,n=0,k=0;pl.forEach(b=>{m+=b.kg*(b.x+b.l/2);n+=b.kg*(b.y+b.w/2);k+=b.kg});return k?Math.abs(m/k-c.L/2)/c.L+3*Math.abs(n/k-c.W/2)/c.W:0}
-function bestPack(rest,c){const cands=[];for(const mode of [1,0,2])for(const ord of [0,1])for(const rev of [0,1]){const Ls=ord?[...rest].sort((a,b)=>(b.floor-a.floor)||(Math.max(b.L,b.W)-Math.max(a.L,a.W))||(b.vol-a.vol)):rest;const t=packOne(Ls,c,mode,rev);const v=t.placed.reduce((q,b)=>q+b.vol,0);cands.push({t,v})}
+let wallM=0;const effC=c=>wallM?{...c,L:c.L-wallM,W:c.W-wallM,H:c.H-wallM,dW:c.dW!=null?c.dW-wallM:c.dW,dH:c.dH!=null?c.dH-wallM:c.dH,rL:c.rL!=null?c.rL-wallM:c.rL,rW:c.rW!=null?c.rW-wallM:c.rW,hg:c.hg!=null?c.hg-wallM:c.hg}:c;
+function bestPack(rest,c){c=effC(c);const cands=[];for(const mode of [1,0,2])for(const ord of [0,1])for(const rev of [0,1]){const Ls=ord?[...rest].sort((a,b)=>(b.floor-a.floor)||(Math.max(b.L,b.W)-Math.max(a.L,a.W))||(b.vol-a.vol)):rest;const t=packOne(Ls,c,mode,rev);const v=t.placed.reduce((q,b)=>q+b.vol,0);cands.push({t,v})}
  const vb=Math.max(...cands.map(q=>q.v));const full=cands.filter(q=>q.v>=vb*0.98-1);full.sort((p,q)=>(Math.round(q.v/Math.max(1,vb)*50)-Math.round(p.v/Math.max(1,vb)*50))||(cog(p.t.placed,c)-cog(q.t.placed,c)));const r=full[0].t;r.v=full[0].v;return r}
 const MAXBOX=40;const TEU={'20GP':1,'40GP':2,'40HC':2,'20OT':1,'40OT':2,'20FR':1,'40FR':2};const ORDER=['20GP','40GP','40HC'];
 function packAll(k){const c=C[k],boxes=[];let rest=pieces(),never=[];
@@ -100,28 +101,37 @@ const GAUGE_W=243.8;
 function floorOk(it){const k=ORDER.find(k=>orients(it,C[k]).length);if(!k)return null;const c=C[k],rate=k==='20GP'?4.8:3.0,len=Math.max(it.L,it.W)/100,t=it.kg/1000;
  const need=t/rate,max=Math.min(len+2,c.L/100);return{k,rate,need,len,ok:need<=max+1e-9&&it.kg<=c.pay,bed:need>len+1e-9}}
 /* Apply the user's answers: eq = 'box', 'fr' or 'ot'. Without an answer the recommended option is used. */
-function applyAns(list,ans,o){ans=ans||{};const heavy=+(o&&o.heavy)||5000,maxFR=Math.max(SPC['20FR'].pay,SPC['40FR'].pay);
- list.forEach(it=>{delete it.eq;delete it.ask;if(it.kg>maxFR)return;const inBox=ORDER.some(k=>orients(it,C[k]).length);
-  if(inBox&&!+it.top&&it.kg>=heavy){const f=floorOk(it);it.ask='heavy';it.rec=f&&f.ok?'box':'fr';it.eq=ans['h'+it.id]||it.rec;return}
-  if(!inBox&&!+it.top&&it.kg<heavy&&['20OT','40OT'].some(k=>orients(it,{...SPC[k],H:1e4}).length)){const fitsW=Math.min(it.L,it.W)<=SPC['40OT'].W;if(fitsW){it.ask='tall';it.rec='ot';it.eq=ans['t'+it.id]||'ot'}}});
+const KIND=k=>!k||k==='auto'?null:/OT$/.test(k)?'ot':/FR$/.test(k)?'fr':'box';
+const MAXFR=()=>Math.max(SPC['20FR'].pay,SPC['40FR'].pay);
+/* Which kinds of unit can physically take this line. Top-loading cargo cannot go in a closed box. */
+function feas(it){return{box:!+it.top&&ORDER.some(k=>orients(it,C[k]).length),ot:['20OT','40OT'].some(k=>orients(it,{...SPC[k],H:1e4}).length),fr:true}}
+function lineOpts(it){if(it.kg>MAXFR())return['bb'];const f=feas(it);return['auto',...['box','ot','fr'].filter(k=>f[k])]}
+const stackCand=it=>!+it.st&&!+it.fr&&!+it.fl&&['pallet','crate','ibc'].includes(it.type);
+/* Your call answers. eqA = the user's answer for this line, rec = the tool's recommendation. Questions only for lines left on Auto. */
+function applyAns(list,ans,o){ans=ans||{};const heavy=+(o&&o.heavy)||5000,ship=KIND(o&&o.equip);
+ list.forEach(it=>{delete it.eqA;delete it.ask;delete it.rec;if(it.kg>MAXFR())return;const f=feas(it),manual=it.eqL&&it.eqL!=='auto';
+  if(f.box&&it.kg>=heavy){const fo=floorOk(it);it.rec=fo&&fo.ok?'box':'fr';if(!manual&&!ship){it.ask='heavy';it.eqA=ans['h'+it.id]}return}
+  if(!f.box&&!+it.top&&f.ot&&it.kg<heavy){it.rec='ot';if(!manual&&!ship){it.ask='tall';it.eqA=ans['t'+it.id]}return}
+  if(f.box&&(it.type==='long'||Math.max(it.L,it.W)>=400)&&it.kg<heavy){it.rec=(it.kg>2000||!orients(it,C['20GP']).length)&&f.ot?'ot':'box';if(!manual&&!ship){it.ask='pipe';it.eqA=ans['p'+it.id]}}});
  return list}
-function special(list,o){o=o||{};const heavy=+o.heavy||5000,maxFR=Math.max(SPC['20FR'].pay,SPC['40FR'].pay);
- const out={closed:[],ot:[],fr:[],bb:[],why:{}};
+function special(list,o){o=o||{};const heavy=+o.heavy||5000,maxFR=MAXFR(),ship=KIND(o.equip);
+ const out={closed:[],ot:[],fr:[],bb:[],why:{},nope:{}};const put=(k,it,w)=>{(k==='box'?out.closed:out[k]).push(it);if(w)out.why[it.li]=w};
  list.forEach(it=>{const key=it.li;
   if(it.kg>maxFR){out.bb.push(it);out.why[key]='over '+maxFR+' kg';return}
-  const inBox=ORDER.some(k=>orients(it,C[k]).length);
-  if(inBox&&!+it.top&&(it.kg<heavy||it.eq==='box')){out.closed.push(it);return}
+  const f=feas(it),manual=it.eqL&&it.eqL!=='auto'?it.eqL:null,pref=manual||it.eqA||ship;
+  if(pref){if(f[pref]){put(pref,it,'choice');return}out.nope[key]=pref}
+  const inBox=f.box||(!+it.top&&ORDER.some(k=>orients(it,C[k]).length));
+  if(f.box&&(it.kg<heavy||it.rec==='box')){out.closed.push(it);return}
   if(it.kg>=heavy){out.fr.push(it);out.why[key]='heavy';return}
-  const otOk=['20OT','40OT'].some(k=>orients(it,{...SPC[k],H:1e4}).length);
-  if(otOk&&it.eq!=='fr'){out.ot.push(it);out.why[key]=inBox?'top':'height';return}
-  out.fr.push(it);out.why[key]=it.eq==='fr'?'choice':'size'});
+  if(f.ot&&it.rec!=='fr'){out.ot.push(it);out.why[key]=inBox?'top':'height';return}
+  out.fr.push(it);out.why[key]='size'});
  return out}
 /* Pack a group on open tops or flat racks. Over-height is allowed on the floor only; nothing is stacked above the gauge height.
    Flat rack loads are centred on the deck, as carriers require. */
-function planSp(group,kind){if(!group.length)return null;const keep=items;items=group;
+function planSp(group,kind,only){if(!group.length)return null;const keep=items;items=group;
  const mx=f=>Math.max(...group.map(f));
  const tall=mx(p=>p.H),long=mx(p=>Math.max(p.L,p.W)),wide=mx(p=>Math.min(p.L,p.W));
- const res=(kind==='ot'?['20OT','40OT']:['20FR','40FR']).map(k=>{const b=SPC[k];
+ const res=(kind==='ot'?['20OT','40OT']:['20FR','40FR']).filter(k=>!only||!SPC[only]||k===only||(SPC[only]&&KIND(only)!==kind)).map(k=>{const b=SPC[k];
   const c=kind==='ot'?{...b,H:Math.max(b.H,tall),hg:b.H}:{...b,L:Math.max(b.L,long),W:Math.max(b.W,GAUGE_W,wide),H:Math.max(b.H,tall),hg:b.H};
   const boxes=[];let rest=pieces(),never=[];
   for(let i=0;i<MAXBOX&&rest.length;i++){const r=bestPack(rest,c);if(!r.placed.length){never=r.left;rest=[];break}
@@ -182,5 +192,5 @@ function lash(bx,o){o=Object.assign({type:'auto',msl:null,pt:null,mu:null,a:45,b
  const fillN=fills.length;return{fillN,fillAt,fillMax:fills.length?Math.max(...fills):0,type:lt,tname:T0.n,msl,pt,ring,eff,rows,fence:fenceKg>0,fenceKg,fenceF,fenceN,total:rows.reduce((q,r)=>q+r.cnt,0)+fenceN,
   direct:rows.filter(r=>r.method==='direct').reduce((q,r)=>q+r.cnt,0),top:rows.filter(r=>r.method==='top').reduce((q,r)=>q+r.cnt,0),blocked:rows.filter(r=>r.method==='blocked').length,wallOk,sideF:side*g,wallF:0.6*c.pay*g,M}}
 
-window.OLP={floorOk,applyAns,setPayCap:v=>{payCap=+v||1e9},SPC,special,planSp,lash,LASH,MU,room,T,C,orients,pieces,packOne,packAll,packMix,plans,label,stats,setItems:x=>{items=x},setCost:f=>{boxCost=f},setClear:v=>{clr=Math.max(0,+v||0)}};
+window.OLP={KIND,feas,lineOpts,stackCand,setWall:m=>{wallM=+m||0},floorOk,applyAns,setPayCap:v=>{payCap=+v||1e9},SPC,special,planSp,lash,LASH,MU,room,T,C,orients,pieces,packOne,packAll,packMix,plans,label,stats,setItems:x=>{items=x},setCost:f=>{boxCost=f},setClear:v=>{clr=Math.max(0,+v||0)}};
 })();

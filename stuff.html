@@ -103,11 +103,14 @@ main .bar select{max-width:100%}
 </style>
 <main class="wrap">
 <div class="bar">
-<label>Container <select id="selBox"><option value="auto">Auto: fewest TEU</option><option value="20GP">Only 20' standard (20GP)</option><option value="40GP">Only 40' standard (40GP)</option><option value="40HC">Only 40' high cube (40HC)</option></select></label>
+<label>Container <select id="selBox"><option value="auto">Auto: fewest TEU</option><option value="20GP">Only 20' standard (20GP)</option><option value="40GP">Only 40' standard (40GP)</option><option value="40HC">Only 40' high cube (40HC)</option><option value="20OT">Only 20' open top</option><option value="40OT">Only 40' open top</option><option value="20FR">Only 20' flat rack</option><option value="40FR">Only 40' flat rack</option></select></label>
 <label>Gap between pieces <select id="selGap"><option value="0">0 cm (exact fit)</option><option value="2">2 cm</option><option value="5">5 cm</option></select></label>
 <div class="tabs" id="tabs" role="tablist" aria-label="Containers"></div>
 </div>
 <p class="cargoline" id="cargoLine"></p>
+<details class="eqp" id="eqp"><summary><i class="ti ti-adjustments" aria-hidden="true"></i> Equipment by line <small>Auto, standard box, open top or flat rack for each cargo line</small></summary><div id="eqRows"></div></details>
+<style>.eqp{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:6px 0 12px}.eqp summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 12px;font-weight:500}.eqp summary small{color:var(--mute);font-weight:400;font-size:13px}
+.eqr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:8px 12px;border-top:1px solid var(--line)}.eqr span{min-width:0}.eqr b{display:block;font-weight:500}.eqr small{color:var(--mute);font-size:13px}.eqr select{min-height:44px;max-width:100%}</style>
 <p class="sample" id="sampleNote" hidden>Showing the sample shipment. Add your own cargo on the cargo list page and it appears here.</p>
 <div class="stage">
 <div>
@@ -195,18 +198,22 @@ let SS=null;try{SS=JSON.parse(sessionStorage.getItem('olp.s'))}catch(e){}
 S.items=SS&&Array.isArray(SS.items)?SS.items:[];S.runSnap=SS&&SS.runSnap||'';S.runVerdict=SS&&SS.runVerdict||'';
 const emptyShip=!S.items.length;
 $('sampleNote').hidden=true;
-const notRun=!emptyShip&&(!S.runSnap||S.runSnap!==JSON.stringify(S.items));
+const snapOf=a=>JSON.stringify(a.map(({eqL,...r})=>r));const notRun=!emptyShip&&(!S.runSnap||S.runSnap!==snapOf(S.items));
 const HEAVY=+(S.o&&S.o.heavy)||5000;
 const ALL=S.items.map((x,i)=>({...x,fr:+x.fr?1:0,L:+x.L,W:+x.W,H:+x.H,kg:+x.kg,q:Math.max(1,Math.round(+x.q)||1),st:+x.st?1:0,lay:+x.lay||0,top:+x.top||0,li:i,col:PAL[i%PAL.length],name:String(x.desc||OLP.T[x.type]?.n||'Cargo')}));
-const ANS=SS&&SS.ans||{};OLP.applyAns(ALL,ANS,{heavy:HEAVY});OLP.setPayCap(ANS.split==='split'?20000:0);const SPL=OLP.special(ALL,{heavy:HEAVY});const items=SPL.closed,offPlan=SPL.bb;
+const ANS=SS&&SS.ans||{};if(ANS.stack==='yes')ALL.forEach(e=>{if(OLP.stackCand(e)){e.st=1;e.lay=2}});OLP.setPayCap(ANS.split==='split'?20000:0);OLP.setWall(ANS.tight==='space'?5:0);
+let EQ=S.o.equip||'auto',SPL,items=[],offPlan=[];
+function split(){OLP.applyAns(ALL,ANS,{heavy:HEAVY,equip:EQ});SPL=OLP.special(ALL,{heavy:HEAVY,equip:EQ});items=SPL.closed;offPlan=SPL.bb;OLP.setItems(items)}split();
 const boxCost=k=>({'20GP':1,'40GP':2,'40HC':2.1})[k];
 
-const {T,C,packAll,stats}=OLP;OLP.setItems(items);OLP.setCost(boxCost);
+const {T,C,packAll,stats}=OLP;$('selBox').value=EQ;OLP.setItems(items);OLP.setCost(boxCost);
 const gap0=S.o.clr!==undefined?+S.o.clr:0;$('selGap').value=String(gap0);OLP.setClear(gap0);
 let plan=null,cur=0,step=0;
-function solve(){const sel=$('selBox').value;let base={boxes:[],nf:[]};
- if(items.length)base=sel!=='auto'?packAll(sel):(OLP.plans()[0]||packAll('20GP'));
- const sps=[OLP.planSp(SPL.ot,'ot'),OLP.planSp(SPL.fr,'fr')].filter(Boolean);
+let remList=[];
+function solve(){const sel=$('selBox').value;if(sel!==EQ){EQ=sel;split()}OLP.setItems(items);let base={boxes:[],nf:[]};
+ if(items.length)base=OLP.KIND(sel)==='box'?packAll(sel):(OLP.plans()[0]||packAll('20GP'));
+ remList=[];if(ANS.rem==='lcl'&&!base.nf.length&&base.boxes.length>=2){const lb=base.boxes[base.boxes.length-1];if(stats(lb).util<25){remList=lb.placed;base={...base,boxes:base.boxes.slice(0,-1)}}}
+ const sps=[OLP.planSp(SPL.ot,'ot',sel),OLP.planSp(SPL.fr,'fr',sel)].filter(Boolean);
  plan={boxes:[...base.boxes,...sps.flatMap(p=>p.boxes)],nf:[...base.nf,...sps.flatMap(p=>p.nf)]};}
 const ORD=['40HC','40GP','20GP','40OT','20OT','40FR','20FR'];
 function lab(){const m={};plan.boxes.forEach(b=>m[b.c.k]=(m[b.c.k]||0)+1);return ORD.filter(k=>m[k]).map(k=>m[k]+' × '+k).join(' + ')}
@@ -299,13 +306,16 @@ function where(b,c,sp){if(sp==='fr'){const mx=b.x+(b.ol||b.l)/2-c.L/2,my=b.y+(b.
  const ori=b.ori||(OLP.T[b.type]||{}).rot;const keep=ori==='fixed'?' Keep upright, do not turn.':ori==='up'?' Keep upright.':ori==='len'?' Keep lengthwise.':'';const frg=b.fr?' Fragile: nothing on top.':'';
  return `Place ${xs}, ${ys}, ${zs}.${turned}${keep}${frg}`;}
 
-function render(){const bx=plan.boxes[cur];$('cargoLine').innerHTML='<b>Cargo in this plan:</b> '+ALL.filter(x=>!offPlan.includes(x)).map(x=>esc(x.q+' × '+x.name)).join(', ');if(offPlan.length)$('cargoLine').innerHTML+='<br><span style="color:var(--bad);font-size:14px">Breakbulk / heavy lift, not in any container: '+offPlan.map(x=>esc(x.q+' × '+x.name+' at '+Number(x.kg).toLocaleString('en-US')+' kg')).join(', ')+'. Over the heaviest flat rack (49,100 kg).</span>';if(S.runVerdict==='Go LCL')$('cargoLine').innerHTML+='<br><span style="color:var(--mute);font-size:14px">Your decision was LCL. This shows how the same cargo would load if you choose FCL instead.</span>';
+function render(){eqPanel();const bx=plan.boxes[cur];$('cargoLine').innerHTML='<b>Cargo in this plan:</b> '+ALL.filter(x=>!offPlan.includes(x)).map(x=>esc(x.q+' × '+x.name)).join(', ');if(remList.length)$('cargoLine').innerHTML+='<br><span style="font-size:14px">Shipping LCL (your choice): '+remList.length+' piece'+(remList.length>1?'s':'')+', '+f1(remList.reduce((q,b)=>q+b.L*b.W*b.H/1e6,0),1)+' CBM. Not in this plan.</span>';if(offPlan.length)$('cargoLine').innerHTML+='<br><span style="color:var(--bad);font-size:14px">Breakbulk / heavy lift, not in any container: '+offPlan.map(x=>esc(x.q+' × '+x.name+' at '+Number(x.kg).toLocaleString('en-US')+' kg')).join(', ')+'. Over the heaviest flat rack (49,100 kg).</span>';if(S.runVerdict==='Go LCL')$('cargoLine').innerHTML+='<br><span style="color:var(--mute);font-size:14px">Your decision was LCL. This shows how the same cargo would load if you choose FCL instead.</span>';
  $('tabs').innerHTML=plan.boxes.map((b,i)=>`<button role="tab" aria-selected="${i===cur}" class="${i===cur?'sel':''}" data-i="${i}">${esc(b.c.k)} ${i+1}</button>`).join('');
  const nfN=plan.nf.length,tot=plan.boxes.reduce((s,b)=>s+b.placed.length,0)+nfN;
  if(!bx){$('met').innerHTML='';$('flags').innerHTML='<li class="b"><i class="ti ti-crane"></i><span>Every piece is over the heaviest flat rack: plan breakbulk or heavy lift.</span></li>';$('steps').innerHTML='';$('busy').textContent='No container or flat rack can take this cargo.';$('lashCard').hidden=true;renderNF();return}
  const s=stats(bx),c=bx.c;
  $('met').innerHTML=[['Containers',lab()],['Pieces loaded',(tot-nfN)+' of '+tot],['Floor used',f1(s.floor,0)+'%',s.floor],['Volume used',f1(s.util,0)+'%',s.util],['Payload used',f1(s.wt,0)+'%',s.wt],['Load length',f1(s.len/100,2)+' m'],['Weight in box',f1(s.kg,0)+' kg']].concat(bx.sp?[['Gauge',ohTxt(bx)]]:[]).map(a=>`<div><span>${a[0]}</span><b class="num">${a[1]}</b>${a[2]!==undefined?`<div class="gauge"><i style="width:${Math.min(100,a[2])}%"></i></div>`:''}</div>`).join('');
  const fl=[];
+ Object.keys(SPL.nope).forEach(li=>{const e=ALL[li];fl.push(['w','ti-arrows-exchange',`${e.name} cannot go on ${({box:'a standard box',ot:'an open top',fr:'a flat rack'})[SPL.nope[li]]} (size, weight or top-loading), so it is planned on the unit it needs.`])});
+ if(bx.sp==='fr'&&bx.placed.some(b=>['carton','bag','pallet'].includes(b.type)))fl.push(['w','ti-cloud-rain','Cartons, bags or pallets on a flat rack need full wrapping or crating and weather protection. A box or open top is usually better.']);
+ if(bx.sp==='ot'&&bx.placed.some(b=>+b.fr))fl.push(['w','ti-cloud-rain','Fragile cargo in an open top is exposed to weather if the tarpaulin is damaged.']);
  if(bx.sp==='fr'){fl.push(['w','ti-crane','Flat rack: crane-loaded. Keep the centre of gravity in the middle of the deck, lengthwise and across.']);if(bx.allow&&bx.kg>bx.allow+1)fl.push(['b','ti-weight',`${f1(bx.kg,0)} kg on ${f1(bx.oh.len/100,1)} m of deck is over about ${f1(bx.allow,0)} kg for that length. Spread the load with bedding beams and check the carrier load distribution table.`])}
  if(bx.sp==='ot')fl.push(['w','ti-crane',bx.oh.h>0?'Open top: crane through the roof. Cargo stands '+f1(bx.oh.h,0)+' cm above the roof line: tarpaulin raised, booked as out of gauge.':'Open top: crane-load through the roof, then refit the roof bows and tarpaulin.']);
  if(bx.sp&&(bx.oh.h||bx.oh.w||bx.oh.l))fl.push(['w','ti-ruler-measure','Out of gauge: '+ohTxt(bx)+'. Red in the 3D view. Book as OOG; lost slots may be charged.']);
@@ -327,7 +337,12 @@ function renderNF(){const why={size:'too big for this container or its door',pay
 
 function run(){if(notRun){$('busy').hidden=false;$('busy').innerHTML='<div><b style="display:block;font-size:20px;color:var(--ink);margin-bottom:6px">Run the decision first</b>Your cargo list has changed since the last Run decision, or it has not been run yet. Go back, press Run decision, then open the stuffing plan.<br><a class="btn pri" href="index.html" style="margin-top:12px">Go to cargo list</a></div>';$('now').hidden=true;$('steps').innerHTML='';$('met').innerHTML='';$('flags').innerHTML='';$('cargoLine').textContent='';return}
  if(emptyShip){$('busy').hidden=false;$('busy').innerHTML='<div><b style="display:block;font-size:20px;color:var(--ink);margin-bottom:6px">'+(S.items.length?'No closed-container plan':'No cargo yet')+'</b>'+(S.items.length?'Every piece is heavy and goes on a flat rack or breakbulk, so there is no container to stuff here.':'Add your cargo lines on the cargo list page, then come back here for the 3D plan.')+'<br><a class="btn pri" href="index.html" style="margin-top:12px">Go to cargo list</a></div>';$('now').hidden=true;$('steps').innerHTML='';$('met').innerHTML='';$('flags').innerHTML='';return}$('busy').hidden=false;$('busy').textContent='Planning your load…';setTimeout(()=>{solve();cur=0;step=0;render()},30)}
-$('selBox').onchange=run;
+$('selBox').onchange=()=>{try{const st=JSON.parse(localStorage.getItem('olp.v1'))||{};st.o=st.o||{};st.o.equip=$('selBox').value;localStorage.setItem('olp.v1',JSON.stringify(st))}catch(e){}cur=0;run()};
+function eqPanel(){const el=$('eqRows');if(!el)return;const N={auto:'Auto (recommended)',box:'Standard box',ot:'Open top',fr:'Flat rack',bb:'Breakbulk (no choice)'};
+ el.innerHTML=ALL.map((e,i)=>{const o=OLP.lineOpts(e),v=e.eqL&&o.includes(e.eqL)?e.eqL:(o[0]==='bb'?'bb':'auto'),where=offPlan.includes(e)?'Breakbulk':SPL.ot.includes(e)?'Open top':SPL.fr.includes(e)?'Flat rack':'Standard box';
+  return `<div class="eqr"><span><b>${esc(e.q+' × '+e.name)}</b><small>Now on: ${where}${SPL.nope[e.li]?' (your choice not possible)':''}</small></span><select data-li="${i}" aria-label="Equipment for ${esc(e.name)}"${o[0]==='bb'?' disabled':''}>${o.map(k=>`<option value="${k}"${k===v?' selected':''}>${N[k]}</option>`).join('')}</select></div>`}).join('')}
+$('eqRows')&&$('eqRows').addEventListener('change',e=>{const sl=e.target.closest('select[data-li]');if(!sl)return;const i=+sl.dataset.li;ALL[i].eqL=sl.value;S.items[i].eqL=sl.value;
+ try{const ss=JSON.parse(sessionStorage.getItem('olp.s'))||{};if(ss.items&&ss.items[i]){ss.items[i].eqL=sl.value;sessionStorage.setItem('olp.s',JSON.stringify(ss))}}catch(err){}split();cur=0;run()});
 $('selGap').onchange=()=>{const v=+$('selGap').value;OLP.setClear(v);try{const st=JSON.parse(localStorage.getItem('olp.v1'))||{};st.o=st.o||{};st.o.clr=v;localStorage.setItem('olp.v1',JSON.stringify(st))}catch(e){}run()};
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;cur=+b.dataset.i;step=0;render()});
 $('rng').oninput=()=>{step=+$('rng').value;showStep()};

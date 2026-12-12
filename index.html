@@ -196,7 +196,7 @@ main .li .x button{min-height:44px;min-width:44px;padding:0 10px}
 <label class="f"><span>Max stack layers</span><input id="fLay" type="number" inputmode="numeric" min="0" placeholder="0 = no limit" aria-describedby="layHelp"></label>
 <p id="layHelp" class="w4" style="margin:-4px 0 0;font-size:13px;color:var(--mute)"></p>
 <label class="f w4"><span>Orientation</span><select id="fOri"><option value="any">Any way, can lie on its side</option><option value="up">Upright, can turn (this side up)</option><option value="fixed">Upright, fixed direction</option><option value="len">Lengthwise only</option></select></label>
-<div class="w4 checks"><label><input type="checkbox" id="fFl"> Floor-only (never on top of other cargo)</label><label><input type="checkbox" id="fFr"> Fragile (load on top, nothing above)</label><label><input type="checkbox" id="fDg"> Dangerous goods</label><label><input type="checkbox" id="fTop"> Top-loading needed (crane): open top</label></div>
+<div class="w4 checks"><label><input type="checkbox" id="fFl"> Floor-only (never on top of other cargo)</label><label><input type="checkbox" id="fFr"> Fragile (load on top, nothing above)</label><label><input type="checkbox" id="fDg"> Dangerous goods</label><label><input type="checkbox" id="fTop"> Top-loading needed (crane): open top</label></div><label class="f w4" style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="margin:0">Equipment for this line</span><select id="fEqL"><option value="auto">Auto (recommended)</option><option value="box">Standard box</option><option value="ot">Open top</option><option value="fr">Flat rack</option></select></label>
 </div>
 <div class="rules" id="rules"></div>
 <button class="linkbtn" id="bTypical" type="button"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Reset to typical size</button>
@@ -229,7 +229,7 @@ main .li .x button{min-height:44px;min-width:44px;padding:0 10px}
 <p class="sub" style="margin-top:4px">The decision uses your cargo only: volume, weight, sizes and handling rules. No freight rates.</p>
 <label class="f" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><span style="margin:0">Heavy piece from (kg)</span><input id="oHeavy" type="number" min="1000" step="500" style="width:110px"><small style="color:var(--mute);font-size:13px">At or above this, a piece goes on a flat rack. A practical guide: carriers set their own limits.</small></label>
 <label class="f" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="margin:0">LCL limit (CBM or W/M)</span><input id="oLim" type="number" min="1" max="60" step="0.5" style="width:110px"><small style="color:var(--mute);font-size:13px">Above this, ship FCL. Common practice is 13 to 15.</small></label>
-<div class="checks" style="margin-top:10px"><label><input type="checkbox" id="oLane"> LCL service available on this lane</label><label><input type="checkbox" id="oUrg"> Urgent</label><label class="f" style="display:flex;gap:8px;align-items:center"><span style="margin:0">Gap between pieces</span><select id="oGap" style="width:auto"><option value="0">0 cm</option><option value="2">2 cm</option><option value="5">5 cm</option></select></label>
+<div class="checks" style="margin-top:10px"><label><input type="checkbox" id="oLane"> LCL service available on this lane</label><label><input type="checkbox" id="oUrg"> Urgent</label><label class="f" style="display:flex;gap:8px;align-items:center"><span style="margin:0">Equipment</span><select id="oEq"><option value="auto">Auto (recommended)</option><option value="20GP">20' standard</option><option value="40GP">40' standard</option><option value="40HC">40' high cube</option><option value="20OT">20' open top</option><option value="40OT">40' open top</option><option value="20FR">20' flat rack</option><option value="40FR">40' flat rack</option></select></label><label class="f" style="display:flex;gap:8px;align-items:center"><span style="margin:0">Gap between pieces</span><select id="oGap" style="width:auto"><option value="0">0 cm</option><option value="2">2 cm</option><option value="5">5 cm</option></select></label>
 </div>
 <details class="imp"><summary><i class="ti ti-adjustments" aria-hidden="true"></i> Consolidator piece limits for LCL</summary>
 <div class="ff" style="grid-template-columns:repeat(4,minmax(0,1fr))"><label class="f"><span>Max length cm</span><input id="lL2" type="number"></label><label class="f"><span>Max width cm</span><input id="lW2" type="number"></label><label class="f"><span>Max height cm</span><input id="lH2" type="number"></label><label class="f"><span>Max Weight kg</span><input id="lKg2" type="number"></label></div>
@@ -289,7 +289,7 @@ legend{font-weight:500;padding:0 6px}
 
 <section class="wrap qa" id="qa" aria-labelledby="qaH">
 <div class="qa-card">
-<div class="qa-top"><div><h2 id="qaH"><i class="ti ti-certificate" aria-hidden="true"></i> Quality tested</h2><p>Tested build: 11 December 2026. Automated tests, rule checks on random cargo lists and an independent review.</p></div>
+<div class="qa-top"><div><h2 id="qaH"><i class="ti ti-certificate" aria-hidden="true"></i> Quality tested</h2><p>Tested build: 11 December 2026. Automated tests, rule checks on random cargo lists and an independent review.</p><p class="qa-new"><i class="ti ti-info-circle" aria-hidden="true"></i> Added on 12 December, not yet in the full test: equipment choices (per line and per shipment) and the new questions on pipes, stacking, the last container and tight fits. They had quick checks only.</p></div>
 <button id="bQa" class="pri"><i class="ti ti-file-type-pdf" aria-hidden="true"></i> QA report (PDF)</button></div>
 <div class="qa-grid">
 <div class="qa-m"><span>Engine rule checks</span><b>100%</b><div class="qbar"><i style="width:100%"></i></div><small>8,400 random lists, 332,681 pieces, 0 rule breaks</small></div>
@@ -310,7 +310,7 @@ legend{font-weight:500;padding:0 6px}
 .qbar{height:6px;background:var(--card);border-radius:3px;overflow:hidden;margin:4px 0 6px}.qbar i{display:block;height:100%;background:var(--ok)}.qa-m small{font-size:13px;color:var(--mute);display:block}
 .qa h3{font-size:17px;margin:16px 0 8px}.qa-err{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:8px}
 .qa-err div{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.qa-err span{display:block;font-size:13px;color:var(--mute)}.qa-err b{display:block;font-weight:500;font-size:15px}.qa-err em{font-style:normal;font-size:13px;font-weight:500;color:var(--ok)}
-.qa-note{font-size:13px;color:var(--mute);margin:12px 0 0}
+.qa-new{margin:8px 0 0!important;padding:8px 10px;border-radius:8px;background:var(--hibg);color:var(--ink)!important;font-size:13px!important}.qa-note{font-size:13px;color:var(--mute);margin:12px 0 0}
 </style>
 <script>
 document.getElementById('bQa').onclick=async()=>{const m=document.getElementById('qaMsg');try{const r=await fetch('qa-report.pdf');const b=await r.blob();
@@ -368,6 +368,7 @@ let packCache={};let S;try{S=JSON.parse(localStorage.getItem('olp.v1'))}catch(e)
 let SS=null;try{SS=JSON.parse(sessionStorage.getItem('olp.s'))}catch(e){}
 if(!S||typeof S!=='object')S={};S.o=Object.assign({lane:1,urg:0,clr:0,lim:[580,220,200,3000],lclMax:15,heavy:5000},S.o||{});if(!S.o.lclMax)S.o.lclMax=15;delete S.r;
 S.items=SS&&Array.isArray(SS.items)?SS.items:[];S.runSnap=SS&&SS.runSnap||'';S.runVerdict=SS&&SS.runVerdict||'';S.ans=SS&&SS.ans||{};S.ansOk=SS&&SS.ansOk||0;delete S.sample;delete S.sampleChosen;
+const snapOf=a=>JSON.stringify(a.map(({eqL,...r})=>r));
 const save=()=>{try{localStorage.setItem('olp.v1',JSON.stringify({o:S.o,open:S.open}))}catch(e){}try{sessionStorage.setItem('olp.s',JSON.stringify({items:S.items,runSnap:S.runSnap,runVerdict:S.runVerdict,ans:S.ans,ansOk:S.ansOk}))}catch(e){}};
 let cur='pallet',edit=null;
 
@@ -399,21 +400,31 @@ function calc(){const it=S.items,O=S.o,eff=0.85;
  const wm=Math.max(cbm,kg/1000);
  const closed=C.filter(c=>c.closed),heavy=+O.heavy||5000,maxFR=Math.max(...C.filter(c=>c.fr).map(c=>c.pay));
  const eit=it.map((x,i)=>({...x,L:+x.L,W:+x.W,H:+x.H,kg:+x.kg,q:Math.max(1,Math.round(+x.q)||1),st:+x.st,lay:+x.lay,top:+x.top||0,li:i,name:x.desc||T[x.type].n}));
- const ANS=S.ans||{};OLP.applyAns(eit,ANS,{heavy});const SPL=OLP.special(eit,{heavy}),back=a=>a.map(e=>it[e.li]);
+ const ANS=S.ans||{},EQ=S.o.equip||'auto';const cand=eit.filter(e=>OLP.stackCand(e));if(ANS.stack==='yes')cand.forEach(e=>{e.st=1;e.lay=2;e.stk=1});
+ OLP.applyAns(eit,ANS,{heavy,equip:EQ});const SPL=OLP.special(eit,{heavy,equip:EQ}),back=a=>a.map(e=>it[e.li]);
  const grp={A:[],B:[],H:[],X:[],HV:[],TOP:[],BB:back(SPL.bb),OT:back(SPL.ot),FR:back(SPL.fr)};
  back(SPL.closed).forEach(x=>{const f=closed.map(c=>fit(x,c).ok);if(f[0])grp.A.push(x);else if(f[1])grp.B.push(x);else grp.H.push(x)});
- SPL.fr.forEach(e=>(SPL.why[e.li]==='heavy'?grp.HV:grp.X).push(it[e.li]));SPL.ot.forEach(e=>(SPL.why[e.li]==='top'?grp.TOP:grp.X).push(it[e.li]));
+ grp.CH=[];SPL.fr.forEach(e=>(SPL.why[e.li]==='choice'?grp.CH:SPL.why[e.li]==='heavy'?grp.HV:grp.X).push(it[e.li]));SPL.ot.forEach(e=>(SPL.why[e.li]==='choice'?grp.CH:SPL.why[e.li]==='top'?grp.TOP:grp.X).push(it[e.li]));
  const vol=(arr,c)=>arr.reduce((s,x)=>s+(effVol(x,c)??effVol(x,C[2])??0),0);
  const inBox=back(SPL.closed),vH=vol(grp.H,C[2]),vB=vol(grp.B,C[1]),vAll=vol(inBox,C[0].closed?C[1]:C[1]);
  const cap=c=>c.L*c.W*c.H/1e6*eff,kgIn=inBox.reduce((s,x)=>s+x.kg*x.q,0);
  const cost=k=>({'20GP':1,'40GP':2,'40HC':2.1,'20OT':1.2,'40OT':2.3,'20FR':1.3,'40FR':2.4})[k];
  let best=null;
- if(inBox.length&&window.OLP&&ran){const key=JSON.stringify(inBox.map(x=>[x.type,x.L,x.W,x.H,x.kg,x.q,x.st,x.lay]));
-  const gap=S.o.clr!==undefined?+S.o.clr:0;const cap=ANS.split==='split'?20000:0;const key2=key+'|'+gap+'|'+cap;if(packCache.key!==key2){OLP.setClear(gap);OLP.setPayCap(cap);OLP.setItems(inBox.map((x,i)=>({...x,L:+x.L,W:+x.W,H:+x.H,kg:+x.kg,q:+x.q,st:+x.st,lay:+x.lay,li:i,name:x.desc||T[x.type].n})));
-   const ps=OLP.plans();packCache={key:key2,b0:ps[0]&&!ps[0].nf.length?ps[0].boxes:[],room:ps[0]&&!ps[0].nf.length?OLP.room(ps[0]):null,res:ps.map(p=>{const st=p.boxes.map(OLP.stats);const m={};p.boxes.forEach(b=>m[b.c.k]=(m[b.c.k]||0)+1);return{label:OLP.label(p),teu:p.teu,m,n:p.boxes.length,nf:p.nf.length,per:p.boxes.map((b,j)=>({k:b.c.k,floor:st[j].floor,util:st[j].util,wt:st[j].wt,pcs:b.placed.length,kg:st[j].kg,pay:b.c.pay})),floor:st.reduce((q,t)=>q+t.floor,0)/Math.max(1,st.length),util:st.reduce((q,t)=>q+t.util,0)/Math.max(1,st.length),wt:st.reduce((q,t)=>q+t.wt,0)/Math.max(1,st.length)}})}}
+ if(inBox.length&&window.OLP&&ran){const CL=SPL.closed,key=JSON.stringify(CL.map(x=>[x.type,x.L,x.W,x.H,x.kg,x.q,x.st,x.lay,x.ori,x.fl,x.fr]));
+  const gap=S.o.clr!==undefined?+S.o.clr:0;const cap=ANS.split==='split'?20000:0,wall=ANS.tight==='space'?5:0;const key2=[key,gap,cap,EQ,wall,ANS.rem,ANS.stack].join('|');
+  if(packCache.key!==key2){OLP.setClear(gap);OLP.setPayCap(cap);OLP.setWall(wall);
+   const planC=list=>{OLP.setItems(list.map((x,i)=>({...x,li:i,name:x.name})));return OLP.KIND(EQ)==='box'?[OLP.packAll(EQ)]:OLP.plans()};
+   const ps=planC(CL);const room=ps[0]&&!ps[0].nf.length?OLP.room(ps[0]):null;
+   /* Would stacking save a container? Plan both ways when non-stackable pallets or crates are in the boxes. */
+   let stackSave=0;const cc=CL.filter(e=>cand.includes(e));if(cc.length&&ps[0]&&!ps[0].nf.length){const alt=planC(CL.map(e=>cc.includes(e)?(ANS.stack==='yes'?{...e,st:0,lay:1}:{...e,st:1,lay:2}):e))[0];
+    if(alt&&!alt.nf.length)stackSave=ANS.stack==='yes'?alt.teu-ps[0].teu:ps[0].teu-alt.teu}
+   /* Last container nearly empty? Offer FCL plus the remainder as LCL. */
+   let remQ=null,remLcl=null;const P0=ps[0];if(P0&&!P0.nf.length&&P0.boxes.length>=2){const lb=P0.boxes[P0.boxes.length-1],st=OLP.stats(lb);
+    if(st.util<25){remQ={k:lb.c.k,util:st.util,pcs:lb.placed.length,cbm:lb.placed.reduce((q,b)=>q+b.L*b.W*b.H/1e6,0),kg:st.kg};if(ANS.rem==='lcl'){P0.boxes.pop();P0.teu-=lb.c.k[0]==='2'?1:2;remLcl=remQ}}}
+   packCache={key:key2,stackSave,remQ,remLcl,b0:ps[0]&&!ps[0].nf.length?ps[0].boxes:[],room:remLcl?null:room,res:ps.map(p=>{const st=p.boxes.map(OLP.stats);const m={};p.boxes.forEach(b=>m[b.c.k]=(m[b.c.k]||0)+1);return{label:OLP.label(p),teu:p.teu,m,n:p.boxes.length,nf:p.nf.length,per:p.boxes.map((b,j)=>({k:b.c.k,floor:st[j].floor,util:st[j].util,wt:st[j].wt,pcs:b.placed.length,kg:st[j].kg,pay:b.c.pay})),floor:st.reduce((q,t)=>q+t.floor,0)/Math.max(1,st.length),util:st.reduce((q,t)=>q+t.util,0)/Math.max(1,st.length),wt:st.reduce((q,t)=>q+t.wt,0)/Math.max(1,st.length)}})}}
   const opts=packCache.res.filter(o=>o.n&&!o.nf);
-  const o=opts[0]||packCache.res[0];if(o)best={nf:o.nf,a:o.m['20GP']||0,b:o.m['40GP']||0,h:o.m['40HC']||0,n:o.n,teu:o.teu,util:o.util,wt:o.wt,floor:o.floor,per:o.per,room:packCache.room,alts:opts.slice(1,4).map(z=>z.label+' ('+z.teu+' TEU)')};}
- const sp=[],spNf=[];[OLP.planSp(SPL.ot,'ot'),OLP.planSp(SPL.fr,'fr')].forEach(P=>{if(!P)return;
+  const o=opts[0]||packCache.res[0];if(o)best={nf:o.nf,a:o.m['20GP']||0,b:o.m['40GP']||0,h:o.m['40HC']||0,n:o.n,teu:o.teu,util:o.util,wt:o.wt,floor:o.floor,per:o.per,room:packCache.room,alts:OLP.KIND(EQ)==='box'?[]:opts.slice(1,4).map(z=>z.label+' ('+z.teu+' TEU)'),remLcl:packCache.remLcl};}
+ const sp=[],spNf=[];[OLP.planSp(SPL.ot,'ot',EQ),OLP.planSp(SPL.fr,'fr',EQ)].forEach(P=>{if(!P)return;
   P.boxes.forEach(b=>sp.push({c:b.c,box:b,n:b.placed.length,kg:b.kg,oh:b.oh,allow:b.allow,floor:OLP.stats(b).floor,names:[...new Set(b.placed.map(q=>q.name))],heavy:b.placed.some(q=>q.kg>=heavy)}));P.nf.forEach(x=>spNf.push(x.p.name))});
  const L0=S.o.lash||{},nz=v=>v===''||v==null?null:+v,LO={type:ANS.lash||L0.type||'auto',msl:nz(L0.msl),pt:nz(L0.pt),mu:nz(L0.mu)};let lsum=null;const allB=[...(best?packCache.b0||[]:[]),...sp.map(z=>z.box)];
  const lashCnt=t=>allB.reduce((q,b)=>q+OLP.lash(b,{...LO,type:t}).total,0);
@@ -423,6 +434,7 @@ function calc(){const it=S.items,O=S.o,eff=0.85;
  if(!+O.lane)blk.push('LCL is not available on this lane');
  const nm=x=>x.desc||T[x.type].n;
  if(grp.X.length)blk.push(grp.X.map(x=>nm(x)+' is out of gauge ('+oogInfo(x)+')').join('; '));
+ if(grp.CH.length)blk.push(grp.CH.map(nm).join(', ')+': you chose an open top or flat rack (FCL only)');
  if(grp.TOP.length)blk.push(grp.TOP.map(nm).join(', ')+' needs crane top-loading into an open top (FCL only)');
  const big=it.filter(x=>Math.max(+x.L,+x.W)>lim[0]||Math.min(+x.L,+x.W)>lim[1]||+x.H>lim[2]||+x.kg>lim[3]);
  if(big.length&&!grp.X.length)blk.push(big.map(x=>{const r=[];const lo=Math.max(+x.L,+x.W),sh=Math.min(+x.L,+x.W);if(lo>lim[0])r.push('length '+f1(lo,0)+' cm is over '+f1(lim[0],0)+' cm');if(sh>lim[1])r.push('width '+f1(sh,0)+' cm is over '+f1(lim[1],0)+' cm');if(+x.H>lim[2])r.push('height '+f1(+x.H,0)+' cm is over '+f1(lim[2],0)+' cm');if(+x.kg>lim[3])r.push('weight '+f1(+x.kg,0)+' kg per piece is over '+f1(lim[3],0)+' kg');return nm(x)+': '+r.join(', ')}).join('; ')+' (consolidator limits)');
@@ -438,6 +450,11 @@ function calc(){const it=S.items,O=S.o,eff=0.85;
  sp.forEach(z=>{const f=[],u=z.c.k+': ';if(z.oh.h>0)f.push(f1(z.oh.h,0)+' cm over-height');if(z.oh.w>0)f.push(f1(z.oh.w,0)+' cm over-width per side');if(z.oh.l>0)f.push(f1(z.oh.l,0)+' cm overhang');
   if(f.length)fl.push(['w','ti-ruler-measure',u+f.join(', ')+'. Book as out of gauge; lost slots may be charged.'+(z.c.top&&z.oh.h>0?' Tarpaulin raised over the cargo. For large over-height a flat rack is the better unit.':'')]);
   if(z.c.fr&&z.allow&&z.kg>z.allow+1)fl.push(['b','ti-weight',u+f1(z.kg,0)+' kg on '+f1(z.oh.len/100,1)+' m of deck. Full payload needs the load spread along the whole deck: use timber or steel bedding beams and check the carrier load distribution table.'])});
+ if(EQ!=='auto')fl.push(['g','ti-adjustments','Equipment: your choice ('+({'20GP':"20' standard",'40GP':"40' standard",'40HC':"40' high cube",'20OT':"20' open top",'40OT':"40' open top",'20FR':"20' flat rack",'40FR':"40' flat rack"}[EQ])+'), set under Decision settings.']);
+ Object.keys(SPL.nope).forEach(li=>{const x=it[li],u={box:'a standard box',ot:'an open top',fr:'a flat rack'}[SPL.nope[li]];fl.push(['w','ti-arrows-exchange',nm(x)+' cannot go on '+u+' (size, weight or top-loading). Planned on the unit it needs.'])});
+ eit.forEach(e=>{const x=it[e.li];if(SPL.fr.includes(e)&&['carton','bag','pallet'].includes(e.type)&&SPL.why[e.li]==='choice')fl.push(['w','ti-cloud-rain',nm(x)+' on a flat rack needs full wrapping or crating and weather protection. A box or open top is usually better.']);
+  if(SPL.ot.includes(e)&&+e.fr)fl.push(['w','ti-cloud-rain',nm(x)+' (fragile) in an open top is exposed to weather if the tarpaulin is damaged.'])});
+ if(best&&best.remLcl)fl.push(['g','ti-package','Your choice: the rest ('+best.remLcl.pcs+' pieces, '+f1(best.remLcl.cbm,1)+' CBM) ships LCL. Book it with a consolidator.']);
  if(grp.TOP.length)fl.push(['w','ti-crane','Crane top-loading through the open top roof opening: '+grp.TOP.map(nm).join(', ')+'.']);
  if(spNf.length)fl.push(['b','ti-alert-triangle','Not planned on any open top or flat rack: '+[...new Set(spNf)].join(', ')+'.']);
  if(best&&best.nf&&best.nf.length)fl.push(['b','ti-alert-triangle',best.nf.length+' piece(s) could not be planned (over 40 containers or no space that keeps their rules). See the stuffing plan.']);
@@ -456,12 +473,23 @@ function calc(){const it=S.items,O=S.o,eff=0.85;
  const teu=(best?best.teu:0)+sp.reduce((q,z)=>q+(z.c.k[0]==='2'?1:2),0);
  const qs=[];if(ran){
   eit.filter(e=>e.ask==='heavy').forEach(e=>{const f=OLP.floorOk(e),x=it[e.li];const t=f1(e.kg/1000,1);
-   qs.push({id:'h'+x.id,sh:nm(x)+' '+f1(e.kg,0)+' kg',title:nm(x)+', '+f1(e.kg,0)+' kg per piece',why:'It fits a '+f.k+'. A flat rack also works, but needs a crane.',rec:e.rec,cur:e.eq,
+   qs.push({id:'h'+x.id,sh:nm(x)+' '+f1(e.kg,0)+' kg',title:nm(x)+', '+f1(e.kg,0)+' kg per piece',why:'It fits a '+f.k+'. A flat rack also works, but needs a crane.',rec:e.rec,cur:e.eqA||e.rec,
     opts:[{v:'box',l:'Standard box with floor-load check',s:f.ok?(f.bed?'Spread on bedding beams over at least '+f1(f.need,1)+' m. ':'Within the floor rating on its own footprint. ')+'Floor rating '+f.rate+' t per metre in a '+f.k+'.':'Over the floor rating even with bedding ('+t+' t needs '+f1(f.need,1)+' m of floor). Needs carrier approval or a steel-floor box.'},
           {v:'fr',l:'Flat rack',s:'Crane loading, chains to D-rings, booked as special equipment.'}]})});
   eit.filter(e=>e.ask==='tall').forEach(e=>{const x=it[e.li];const oh=Math.max(0,+x.H-234);
-   qs.push({id:'t'+x.id,sh:nm(x)+' '+f1(+x.H,0)+' cm',title:nm(x)+', '+f1(+x.H,0)+' cm high',why:'Too tall for any box door. Two kinds of unit can carry it.',rec:'ot',cur:e.eq,
+   qs.push({id:'t'+x.id,sh:nm(x)+' '+f1(+x.H,0)+' cm',title:nm(x)+', '+f1(+x.H,0)+' cm high',why:'Too tall for any box door. Two kinds of unit can carry it.',rec:'ot',cur:e.eqA||e.rec,
     opts:[{v:'ot',l:'Open top, tarpaulin raised',s:(oh?f1(oh,0)+' cm over-height. ':'')+'Weather protected; several pieces can share one unit.'},{v:'fr',l:'Flat rack',s:'Better for large over-height. No walls, more lashing.'}]})});
+  eit.filter(e=>e.ask==='pipe').forEach(e=>{const x=it[e.li],o=OLP.lineOpts(e),L0=Math.max(+x.L,+x.W),pk=f1(e.kg,0);
+   const D={box:['Standard box, door loading','Fewest TEU. Needs a forklift with long tines; bundles go in lengthwise.'],ot:['Open top, crane loading','No door limits; easier for long or heavy bundles. Tarpaulin on top.'],fr:['Flat rack','For very heavy, over-length or over-width loads. Lashed to D-rings.']};
+   qs.push({id:'p'+x.id,sh:nm(x)+' '+f1(L0,0)+' cm',title:nm(x)+', '+f1(L0,0)+' cm long, '+pk+' kg each',why:'How do you want to load '+(+x.q>1?'them':'it')+'? This depends on your depot equipment.',rec:e.rec,cur:e.eqA||e.rec,opts:['box','ot','fr'].filter(k=>o.includes(k)).map(k=>({v:k,l:D[k][0],s:D[k][1]}))})});
+  if(packCache.stackSave>0||ANS.stack==='yes'&&packCache.stackSave!==undefined){const names=[...new Set(cand.filter(e=>SPL.closed.includes(e)).map(e=>nm(it[e.li])))].join(', ');if(names)
+   qs.push({id:'stack',sh:'Stacking',title:'Can '+names+' be double-stacked?',why:packCache.stackSave>0?'Stacking two high would save '+packCache.stackSave+' TEU. Only you know if the packing is rated for it.':'Stacking does not save a container here.',rec:'no',cur:ANS.stack||'no',
+    opts:[{v:'yes',l:'Yes, rated for stacking (2 high)',s:'Plan with two layers.'},{v:'no',l:'No, keep a single layer',s:'Safer when the packing or the cargo is not rated for stacking.'}]})}
+  if(packCache.remQ){const q=packCache.remQ;qs.push({id:'rem',sh:'Last container',title:'Last '+q.k+' is only '+f1(q.util,0)+'% used',why:q.pcs+' piece'+(q.pcs>1?'s':'')+', '+f1(q.cbm,1)+' CBM, '+f1(q.kg,0)+' kg would travel in it.',rec:'keep',cur:ANS.rem||'keep',
+   opts:[{v:'keep',l:'Keep as planned',s:'Everything travels together under one booking.'},{v:'lcl',l:'FCL plus the rest as LCL',s:'One container fewer; the remainder goes through a CFS.'}]})}
+  {const OC=OLP.C,ks=best&&best.per?[...new Set(best.per.map(p=>p.k))]:[],tl=[];SPL.closed.forEach(e=>{let worst=1e9;ks.forEach(k=>{const c=OC[k];let b=-1;OLP.orients(e,c).forEach(o=>{b=Math.max(b,Math.min(c.L-o[0],c.W-o[1],c.H-o[2],c.dW-o[1],c.dH-o[2]))});if(b>=0)worst=Math.min(worst,b)});if(worst<3)tl.push(nm(it[e.li])+' ('+f1(worst,1)+' cm)')});
+   if(tl.length||ANS.tight==='space')qs.push({id:'tight',sh:'Tight fit',title:'Very tight fit: '+(tl.join(', ')||'checked'),why:'Under 3 cm to spare against the container walls or door. Real pieces bulge and depots need working room.',rec:'space',cur:ANS.tight||'space',
+    opts:[{v:'space',l:'Plan with 5 cm working space',s:'Safer at the depot. May need more space.'},{v:'exact',l:'Accept the tight fit',s:'Only if the sizes are exact and the depot agrees.'}]})}
   if(best&&best.per&&(best.per.some(p=>p.kg>20000)||ANS.split==='split'))qs.push({id:'split',title:'Over 20 t of cargo in one container',why:'Road weight limits differ by country and truck. Splitting adds containers.',rec:'keep',cur:ANS.split||'keep',
     opts:[{v:'keep',l:'Keep as planned',s:'Fewest containers. Check road and axle limits for the truck route.'},{v:'split',l:'Split to 20 t per container',s:'More containers, lighter road moves.'}]});
   if(allB.length&&allB.some(b=>b.sp==='fr'||b.placed.some(q=>q.kg>=2000))){const a=lashCnt('auto'),w=lashCnt('web');
@@ -487,19 +515,19 @@ document.addEventListener('click',e=>{const op=e.target.closest('.qc .op');if(op
   if(S.ans.lash){S.o.lash=Object.assign({},S.o.lash||{},{type:S.ans.lash})}S.ansOk=1;render();S.runVerdict=R&&R.v;save();if(!document.getElementById('sheet').hidden)document.getElementById('sheetBody').innerHTML=document.getElementById('verdict').innerHTML;return}
  if(e.target.closest('[data-qchange]')){S.ansOk=0;render();save();if(!document.getElementById('sheet').hidden)document.getElementById('sheetBody').innerHTML=document.getElementById('verdict').innerHTML}});
 function boxTxt(b,sp){const p=[];if(b){if(b.h)p.push(b.h+' × 40HC');if(b.b)p.push(b.b+' × 40GP');if(b.a)p.push(b.a+' × 20GP')}
- const m={};sp.forEach(s=>m[s.c.k]=(m[s.c.k]||0)+1);for(const k in m)p.push(m[k]+' × '+k);return p.join(' + ')}
+ const m={};sp.forEach(s=>m[s.c.k]=(m[s.c.k]||0)+1);for(const k in m)p.push(m[k]+' × '+k);if(b&&b.remLcl)p.push('LCL for the rest ('+f1(b.remLcl.cbm,1)+' CBM)');return p.join(' + ')}
 
 function renderTiles(){$('tiles').innerHTML=Object.entries(T).map(([k,t])=>`<button class="tile${k===cur?' sel':''}" data-t="${k}"><i class="ti ${t.i}" aria-hidden="true"></i>${t.n}</button>`).join('');
  const t=T[cur];$('rules').innerHTML=t.r.map(r=>`<span class="chip${r[1]?' w':''}">${r[0]}</span>`).join('');
  $('lL').textContent=t.cyl?'Ø cm':'L cm';$('lW').textContent=t.cyl?'Ø cm':'W cm';$('lH').textContent=t.cyl&&cur==='coil'?'W cm':'H cm';}
 let dirty=false;
 function typical(){const t=T[cur];[$('fL').value,$('fW').value,$('fH').value,$('fKg').value]=t.d;dirty=false}
-function preset(k,keep){cur=k;const t=T[k];if(!(keep&&dirty))typical();$('fSt').checked=!!t.st;$('fNs').checked=!t.st;$('fLay').value=t.st?t.lay:1;$('fOri').value=t.rot;$('fFl').checked=!!t.fl;$('fDg').checked=false;$('fFr').checked=false;$('fTop').checked=false;syncLay();renderTiles();}
+function preset(k,keep){cur=k;const t=T[k];if(!(keep&&dirty))typical();$('fSt').checked=!!t.st;$('fNs').checked=!t.st;$('fLay').value=t.st?t.lay:1;$('fOri').value=t.rot;$('fFl').checked=!!t.fl;$('fDg').checked=false;$('fFr').checked=false;$('fTop').checked=false;$('fEqL').value='auto';syncLay();renderTiles();}
 
 function render(){const r=calc();
  $('list').innerHTML=S.items.length?S.items.map(x=>{const t=T[x.type];const ch=[];
   ch.push('<span class="chip">'+ORS[oriOf(x)]+'</span>');if(!+x.st)ch.push('<span class="chip w">Non-stackable</span>');else if(+x.lay>0)ch.push('<span class="chip">Max '+(+x.lay)+' high</span>');if(flOf(x))ch.push('<span class="chip w">Floor-only</span>');if(+x.dg)ch.push('<span class="chip b">DG</span>');if(+x.fr)ch.push('<span class="chip w">Fragile</span>');
-  if(r.grp.X.includes(x))ch.push('<span class="chip b">Out of gauge</span>');if(+x.top)ch.push('<span class="chip w">Top-loading</span>');if(r.grp.OT.includes(x))ch.push('<span class="chip">Open top</span>');if(r.grp.FR.includes(x))ch.push('<span class="chip">Flat rack</span>');if(r.grp.BB.includes(x))ch.push('<span class="chip b">Breakbulk</span>');
+  if(r.grp.X.includes(x))ch.push('<span class="chip b">Out of gauge</span>');if(+x.top)ch.push('<span class="chip w">Top-loading</span>');if(x.eqL&&x.eqL!=='auto')ch.push('<span class="chip">'+{box:'Standard box',ot:'Open top',fr:'Flat rack'}[x.eqL]+' (your choice)</span>');if(!(x.eqL&&x.eqL!=='auto')){if(r.grp.OT.includes(x))ch.push('<span class="chip">Open top</span>');if(r.grp.FR.includes(x))ch.push('<span class="chip">Flat rack</span>');}if(r.grp.BB.includes(x))ch.push('<span class="chip b">Breakbulk</span>');
   return `<div class="li" data-id="${x.id}"><i class="ti ${t.i}" aria-hidden="true"></i><div><b>${esc(x.desc||t.n)}</b><div class="m num">${t.cyl?'Ø':''}${f1(x.L,0)} × ${f1(x.W,0)} × ${f1(x.H,0)} cm · ${f1(x.kg,0)} kg · qty ${f1(x.q,0)} · ${f1(x.L*x.W*x.H/1e6*x.q,2)} CBM</div><div class="rules">${ch.join('')}</div></div><div class="x"><button data-e="${x.id}" aria-label="Edit line"><i class="ti ti-edit"></i></button><button data-d="${x.id}" aria-label="Delete line"><i class="ti ti-trash"></i></button></div></div>`}).join(''):'<div class="empty">Start your list: pick a cargo type above and add it.</div>';
  $('sampleNote').hidden=true;
  $('tot').innerHTML=[['Pieces',f1(r.pcs,0)],['Volume',f1(r.cbm,2)+' CBM'],['Gross weight',f1(r.kg,0)+' kg'],['Chargeable',f1(r.wm,2)+' W/M'],['Longest piece',f1(r.maxL/100,2)+' m'],['Heaviest piece',f1(r.maxKg,0)+' kg']].map(a=>`<div><span>${a[0]}</span><b class="num">${a[1]}</b></div>`).join('');
@@ -546,9 +574,9 @@ function draw(){if(!R)return;const W=svg.clientWidth,H=svg.clientHeight,list=[];
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
 function syncRates(){const o=S.o;$('oLim').value=o.lclMax;$('oHeavy').value=o.heavy||5000;
- $('oLane').checked=!!+o.lane;$('oGap').value=String(o.clr!==undefined?o.clr:0);$('oUrg').checked=!!+o.urg;[$('lL2').value,$('lW2').value,$('lH2').value,$('lKg2').value]=o.lim;}
+ $('oEq').value=o.equip||'auto';$('oLane').checked=!!+o.lane;$('oGap').value=String(o.clr!==undefined?o.clr:0);$('oUrg').checked=!!+o.urg;[$('lL2').value,$('lW2').value,$('lH2').value,$('lKg2').value]=o.lim;}
 $('s2').addEventListener('input',e=>{const o=S.o;
- o.lclMax=Math.min(60,Math.max(1,+$('oLim').value||15));o.heavy=Math.max(1000,+$('oHeavy').value||5000);o.lane=$('oLane').checked?1:0;o.clr=+$('oGap').value;o.urg=$('oUrg').checked?1:0;o.lim=[+$('lL2').value||0,+$('lW2').value||0,+$('lH2').value||0,+$('lKg2').value||0];
+ o.lclMax=Math.min(60,Math.max(1,+$('oLim').value||15));o.heavy=Math.max(1000,+$('oHeavy').value||5000);o.lane=$('oLane').checked?1:0;o.equip=$('oEq').value;o.clr=+$('oGap').value;o.urg=$('oUrg').checked?1:0;o.lim=[+$('lL2').value||0,+$('lW2').value||0,+$('lH2').value||0,+$('lKg2').value||0];
  render();});
 
 function setOpen(n){S.open=n;[1,2].forEach(i=>{const s=$('s'+i),on=i===n;s.classList.toggle('open',on);s.querySelector('.hd .ti').className='ti '+(on?'ti-chevron-up':'ti-chevron-down')});
@@ -556,7 +584,7 @@ function setOpen(n){S.open=n;[1,2].forEach(i=>{const s=$('s'+i),on=i===n;s.class
 document.querySelectorAll('.hd[data-s]').forEach(b=>b.addEventListener('click',()=>{if(matchMedia('(min-width:1100px)').matches)return;const n=+b.dataset.s;setOpen(S.open===n?0:n)}));
 function runDecision(){const b=$('bRun');if(b.disabled)return;const pcs=S.items.reduce((t,i)=>t+(+i.q||0),0);if(pcs>800&&!pending){const h=b.innerHTML;b.disabled=true;b.innerHTML='<i class="ti ti-loader-2" aria-hidden="true"></i> Planning '+pcs.toLocaleString('en-US')+' pieces…';$('abarTot').textContent='Planning your containers, this can take a few seconds…';setTimeout(()=>{try{runDecision0()}finally{b.disabled=false;b.innerHTML=h}},40);return}runDecision0()}
 function runDecision0(){if(pending&&S.items.length){$('addMsg').textContent='You have an unsaved line in the form. It is not included: press Add to list first if you need it.'}else if(pending){$('fErr').textContent='Your list is empty. Press Add to list first.';return}
- ran=true;everRan=true;S.ansOk=0;S.runSnap=JSON.stringify(S.items);render();S.runVerdict=R&&R.v;save();
+ ran=true;everRan=true;S.ansOk=0;if(S.runSnap&&S.runSnap!==snapOf(S.items))S.ans={};S.runSnap=snapOf(S.items);render();S.runVerdict=R&&R.v;save();
  if(!matchMedia('(min-width:1100px)').matches&&S.items.length){$('sheetBody').innerHTML=$('verdict').innerHTML;$('sheet').hidden=false;return}if(!matchMedia('(min-width:1100px)').matches)setOpen(2);const v=$('verdict');v.scrollIntoView({behavior:'smooth',block:'center'});v.classList.remove('flash');void v.offsetWidth;v.classList.add('flash');}
 $('bRun').onclick=runDecision;
 $('readMore').onclick=()=>{const m=$('moreTxt'),o=m.hidden;m.hidden=!o;$('readMore').textContent=o?'Read less':'Read more';$('readMore').setAttribute('aria-expanded',String(o))};
@@ -579,7 +607,7 @@ function readForm(){const v=id=>+$(id).value;const L=v('fL'),W=T[cur].cyl&&cur==
  if(kg>100000)return'One piece of '+f1(kg,0)+' kg is not realistic for this tool. Check the weight: is it per piece or the total for the line?';
  if(L>3000||W>1000||H>1000)return'Those dimensions look too large. Check they are in cm.';
  const have=S.items.filter(i=>i.id!==edit).reduce((t,i)=>t+(+i.q||0),0);if(have+q>MAXPCS)return'This tool plans up to '+f1(MAXPCS,0)+' pieces per shipment. Your list would have '+f1(have+q,0)+'. Split the shipment into smaller lists.';
- return{type:cur,desc:$('fDesc').value.trim().slice(0,80),L,W,H,kg,q,st:$('fSt').checked&&!$('fFr').checked?1:0,lay:$('fSt').checked&&!$('fFr').checked?Math.max(0,Math.round(v('fLay'))||0):1,ori:$('fOri').value,fl:$('fFl').checked?1:0,dg:$('fDg').checked?1:0,fr:$('fFr').checked?1:0,top:$('fTop').checked?1:0};}
+ return{type:cur,desc:$('fDesc').value.trim().slice(0,80),L,W,H,kg,q,st:$('fSt').checked&&!$('fFr').checked?1:0,lay:$('fSt').checked&&!$('fFr').checked?Math.max(0,Math.round(v('fLay'))||0):1,ori:$('fOri').value,fl:$('fFl').checked?1:0,dg:$('fDg').checked?1:0,fr:$('fFr').checked?1:0,top:$('fTop').checked?1:0,eqL:$('fEqL').value};}
 ['fL','fW','fH','fKg','fQ','fDesc'].forEach(id=>$(id).addEventListener('input',()=>{$('fErr').textContent='';$('addMsg').textContent='';if(id!=='fDesc'&&id!=='fQ')dirty=true;pending=true;staleNote()}));
 let pending=false,ran=false,everRan=false,dupOk='',heavyOk='';
 function staleNote(){const v=$('verdict');if(!v)return;let n=v.querySelector('.stale');if(pending&&S.items.length&&ran){if(!n){n=document.createElement('div');n.className='stale';v.appendChild(n)}n.textContent='You have an unsaved cargo line. Press Run decision to include it.'}else if(n)n.remove()}
@@ -594,7 +622,7 @@ $('bAdd').onclick=()=>{const x=readForm();if(typeof x==='string'){$('fErr').text
 $('bCancel').onclick=()=>{edit=null;$('bAdd').innerHTML='<i class="ti ti-plus" aria-hidden="true"></i> Add to list';$('bCancel').hidden=true;preset(cur)};
 $('list').addEventListener('click',e=>{const d=e.target.closest('[data-d]'),ed=e.target.closest('[data-e]');
  if(d){S.items=S.items.filter(i=>i.id!==+d.dataset.d);ran=false;render()}
- if(ed){const x=S.items.find(i=>i.id===+ed.dataset.e);if(!x)return;edit=x.id;cur=x.type;renderTiles();$('fDesc').value=x.desc;$('fL').value=x.L;$('fW').value=x.W;$('fH').value=x.H;$('fKg').value=x.kg;$('fQ').value=x.q;$('fSt').checked=!!+x.st;$('fNs').checked=!+x.st;$('fLay').disabled=false;$('fLay').value=x.lay;$('fOri').value=oriOf(x);$('fFl').checked=!!flOf(x);$('fDg').checked=!!+x.dg;$('fFr').checked=!!+x.fr;$('fTop').checked=!!+x.top;syncLay();
+ if(ed){const x=S.items.find(i=>i.id===+ed.dataset.e);if(!x)return;edit=x.id;cur=x.type;renderTiles();$('fDesc').value=x.desc;$('fL').value=x.L;$('fW').value=x.W;$('fH').value=x.H;$('fKg').value=x.kg;$('fQ').value=x.q;$('fSt').checked=!!+x.st;$('fNs').checked=!+x.st;$('fLay').disabled=false;$('fLay').value=x.lay;$('fOri').value=oriOf(x);$('fFl').checked=!!flOf(x);$('fDg').checked=!!+x.dg;$('fFr').checked=!!+x.fr;$('fTop').checked=!!+x.top;$('fEqL').value=x.eqL||'auto';syncLay();
   dirty=true;pending=false;$('bAdd').innerHTML='<i class="ti ti-check" aria-hidden="true"></i> Update line';$('bCancel').hidden=false;$('tiles').scrollIntoView({behavior:'smooth',block:'center'})}});
 $('bClear').onclick=()=>{ran=false;S.items=[];render();$('impMsg').textContent='List cleared.'};
 
