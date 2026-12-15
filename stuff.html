@@ -41,6 +41,12 @@ main .bar select{max-width:100%}
  header .author{order:-1}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.stage1{display:grid;gap:10px}.stage1 .view{height:clamp(380px,70vh,760px)}@media(max-width:640px){.stage1 .view{height:min(64vh,420px)}}
+.now{position:static!important;left:auto;right:auto;bottom:auto}
+#met.strip{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}#met.strip div{padding:5px 10px;border-radius:8px;display:flex;gap:6px;align-items:baseline}#met.strip span{display:inline;font-size:12px}#met.strip b{font-size:16px;white-space:nowrap}
+.side2{display:grid;gap:10px}.side2 .flags{margin:0}.legend .more{border:0;background:none;color:var(--steel);text-decoration:underline;cursor:pointer;min-height:28px;padding:0 4px;font-size:14px}
+.cl-d{display:inline}.cl-d summary{cursor:pointer;color:var(--steel);display:inline;font-size:14px}.cl-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}.cl-t td,.cl-t th{padding:4px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top}.cl-t th{color:var(--mute);font-weight:500}
+.ld>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:44px}.ld>summary::-webkit-details-marker{display:none}.ld>summary h2{margin:0}.ld>summary small{color:var(--mute);font-size:15px}.ld>summary::after{content:"Show";margin-left:auto;color:var(--steel);font-size:14px}.ld[open]>summary::after{content:"Hide"}
 </style>
 </head>
 <body>
@@ -107,23 +113,21 @@ main .bar select{max-width:100%}
 <label>Gap between pieces <select id="selGap"><option value="0">0 cm (exact fit)</option><option value="2">2 cm</option><option value="5">5 cm</option></select></label>
 <div class="tabs" id="tabs" role="tablist" aria-label="Containers"></div>
 </div>
+<div class="met strip" id="met"></div>
 <p class="cargoline" id="cargoLine"></p>
 <details class="eqp" id="eqp"><summary><i class="ti ti-adjustments" aria-hidden="true"></i> Equipment by line <small>Auto, standard box, open top or flat rack for each cargo line</small></summary><div id="eqRows"></div></details>
 <style>.eqp{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:6px 0 12px}.eqp summary{cursor:pointer;min-height:44px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 12px;font-weight:500}.eqp summary small{color:var(--mute);font-weight:400;font-size:13px}
 .eqr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:8px 12px;border-top:1px solid var(--line)}.eqr span{min-width:0}.eqr b{display:block;font-weight:500}.eqr small{color:var(--mute);font-size:13px}.eqr select{min-height:44px;max-width:100%}</style>
 <p class="sample" id="sampleNote" hidden>Showing the sample shipment. Add your own cargo on the cargo list page and it appears here.</p>
-<div class="stage">
-<div>
-<div class="view" id="view"><div class="vbtn"><button data-v="iso">3D</button><button data-v="top">Top</button><button data-v="side">Side</button><button data-v="door">Door</button><button id="bLash" aria-pressed="true" title="Show or hide lashings"><i class="ti ti-link" aria-hidden="true"></i> Lashings</button></div><div class="busy" id="busy">Planning your load…</div><div class="now" id="now"></div></div>
-<div class="legend" id="legend"></div>
+<div class="stage1">
+<div class="view" id="view"><div class="vbtn"><button data-v="iso">3D</button><button data-v="top">Top</button><button data-v="side">Side</button><button data-v="door">Door</button><button id="bLash" aria-pressed="true" title="Show or hide lashings, door fence and dunnage"><i class="ti ti-link" aria-hidden="true"></i> Lashings</button></div><div class="busy" id="busy">Planning your load…</div></div>
 <div class="step"><button id="bPrev" aria-label="Previous step"><i class="ti ti-player-track-prev"></i></button><input type="range" id="rng" min="0" max="0" value="0" aria-label="Loading step"><button id="bNext" aria-label="Next step"><i class="ti ti-player-track-next"></i></button><button id="bAll" style="min-width:auto;padding:0 12px">All</button></div>
-</div>
-<aside class="side">
-<div class="met" id="met"></div>
-<ul class="flags" id="flags"></ul>
+<div class="legend" id="legend"></div>
+<div class="now" id="now"></div>
+<div class="side2"><ul class="flags" id="flags"></ul>
 <div class="exp"><button class="pri" id="bPdf"><i class="ti ti-file-type-pdf" aria-hidden="true"></i> PDF load plan</button><button id="bPng"><i class="ti ti-photo" aria-hidden="true"></i> PNG image</button><button id="bCopy"><i class="ti ti-copy" aria-hidden="true"></i> Copy card</button></div>
 <p id="msg" role="status"></p>
-</aside>
+</div>
 </div>
 
 <style>
@@ -138,8 +142,8 @@ main .bar select{max-width:100%}
 .nf{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
 .nf li{background:var(--badbg);color:var(--bad);border-radius:8px;padding:8px 12px;font-size:15px}
 </style>
-<section class="card"><h2>Loading card</h2><p style="margin:6px 0 0;color:var(--mute);font-size:15px">Load in this order. Positions are measured from the front wall (the closed end) and the left wall, as you stand at the doors looking in.</p>
-<ol class="steps" id="steps"></ol></section>
+<section class="card"><details class="ld" id="ldet"><summary><h2>Loading card</h2><small id="ldN"></small></summary><p style="margin:6px 0 0;color:var(--mute);font-size:15px">Load in this order. Positions are measured from the front wall (the closed end) and the left wall, as you stand at the doors looking in.</p>
+<ol class="steps" id="steps"></ol></details></section>
 <section class="card" id="lashCard" hidden><h2>Lashing plan · CTU Code, sea area C</h2>
 <p style="margin:6px 0 10px;color:var(--mute);font-size:15px">Sea area C is the toughest case (significant wave height over 12 m): 0.4 g along the unit, 0.8 g across. Blocked pieces need no lashing; free pieces get direct or top-over lashings. The 3D view shows them: orange web lashings or grey chains, rings at the lashing points, white dunnage in gaps and the door-end fence. Use the Lashings button to show or hide them.</p>
 <div class="lctl"><label>Lashing <select id="lType"></select></label><label>MSL / LC, kN <input id="lMsl" type="number" min="1" step="0.1" placeholder="auto"></label><label>Pretension, kN <input id="lPt" type="number" min="0.5" step="0.1" placeholder="auto"></label>
@@ -200,7 +204,8 @@ const emptyShip=!S.items.length;
 $('sampleNote').hidden=true;
 const snapOf=a=>JSON.stringify(a.map(({eqL,...r})=>r));const notRun=!emptyShip&&(!S.runSnap||S.runSnap!==snapOf(S.items));
 const HEAVY=+(S.o&&S.o.heavy)||5000;
-const ALL=S.items.map((x,i)=>({...x,fr:+x.fr?1:0,L:+x.L,W:+x.W,H:+x.H,kg:+x.kg,q:Math.max(1,Math.round(+x.q)||1),st:+x.st?1:0,lay:+x.lay||0,top:+x.top||0,li:i,col:PAL[i%PAL.length],name:String(x.desc||OLP.T[x.type]?.n||'Cargo')}));
+const KEYS=[],TYPE=x=>{const d=String(x.desc||'').replace(/^\s*[A-Za-z][A-Za-z ]*?\s*#?\d{2,}\s*[-–:]\s*/,'').trim()||(OLP.T[x.type]?.n||'Cargo');return{k:d+'|'+x.L+'|'+x.W+'|'+x.H,d}};
+const ALL=S.items.map((x,i)=>({...x,tkey:TYPE(x).k,tname:TYPE(x).d,fr:+x.fr?1:0,L:+x.L,W:+x.W,H:+x.H,kg:+x.kg,q:Math.max(1,Math.round(+x.q)||1),st:+x.st?1:0,lay:+x.lay||0,top:+x.top||0,li:i,col:PAL[(KEYS.includes(TYPE(x).k)?KEYS:KEYS.concat([TYPE(x).k])).indexOf(TYPE(x).k)%PAL.length+(KEYS.includes(TYPE(x).k)?0:(KEYS.push(TYPE(x).k),0))],name:String(x.desc||OLP.T[x.type]?.n||'Cargo')}));
 const ANS=SS&&SS.ans||{};if(ANS.stack==='yes')ALL.forEach(e=>{if(OLP.stackCand(e)){e.st=1;e.lay=2}});OLP.setPayCap(ANS.split==='split'?20000:0);OLP.setWall(ANS.tight==='space'?5:0);
 let EQ=S.o.equip||'auto',SPL,items=[],offPlan=[];
 function split(){OLP.applyAns(ALL,ANS,{heavy:HEAVY,equip:EQ});SPL=OLP.special(ALL,{heavy:HEAVY,equip:EQ});items=SPL.closed;offPlan=SPL.bb;OLP.setItems(items)}split();
@@ -288,7 +293,7 @@ function build(){if(!renderer)return;if(group)scene.remove(group);group=new THRE
  const simple=bx.placed.length>150;
  bx.placed.forEach(b=>{const rl=b.ol||b.l,rw=b.ow||b.w;const m=simple?simpleShape(b,rl,b.h,rw):shape(b,rl,b.h,rw);m.position.set(b.x+rl/2,b.z+b.h/2,b.y+rw/2);group.add(m);meshes.push(m)});
  hl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:0xff6a13}));hl.visible=false;group.add(hl);
- const seen={};$('legend').innerHTML=bx.placed.filter(b=>!seen[b.li]&&(seen[b.li]=1)).map(b=>`<span><i style="background:${b.col}"></i>${esc(b.name)}</span>`).join('')+(simple?'<span class="mute">Simple shapes: over 150 pieces</span>':'');
+ const grp={};bx.placed.forEach(b=>{const k=b.tkey||b.li;(grp[k]=grp[k]||{c:b.col,n:b.tname||b.name,q:0}).q++});const gl=Object.values(grp),sh=gl.length>6?gl.slice(0,5):gl;const short=t=>t.length>50?t.slice(0,48)+'…':t;$('legend').innerHTML=sh.map(g=>`<span title="${esc(g.n)}"><i style="background:${g.c}"></i>${esc(short(g.n))} · ${g.q}</span>`).join('')+(gl.length>6?`<button class="more" onclick="this.outerHTML=this.dataset.rest" data-rest="${esc(gl.slice(5).map(g=>`<span title='${esc(g.n)}'><i style='background:${g.c}'></i>${esc(short(g.n))} · ${g.q}</span>`).join(''))}">+${gl.length-5} more</button>`:'')+(simple?'<span class="mute">Simple shapes: over 150 pieces</span>':'');
  setView('iso');}
 function setView(v){if(!plan||!plan.boxes[cur])return;const c=plan.boxes[cur].c,cx=c.L/2,cy=c.H/2,cz=c.W/2,r=Math.max(c.L,600)*0.95*Math.max(1,1.6/(cam.aspect||1.4));
  const P={iso:[cx+r*0.3,c.H+r*0.55,cz+r*0.8],top:[cx,c.H+r*1.35,cz+0.01],side:[cx,cy,cz+r*1.25],door:[c.L+r*0.6,cy+40,cz]}[v];
@@ -306,7 +311,7 @@ function where(b,c,sp){if(sp==='fr'){const mx=b.x+(b.ol||b.l)/2-c.L/2,my=b.y+(b.
  const ori=b.ori||(OLP.T[b.type]||{}).rot;const keep=ori==='fixed'?' Keep upright, do not turn.':ori==='up'?' Keep upright.':ori==='len'?' Keep lengthwise.':'';const frg=b.fr?' Fragile: nothing on top.':'';
  return `Place ${xs}, ${ys}, ${zs}.${turned}${keep}${frg}`;}
 
-function render(){eqPanel();const bx=plan.boxes[cur];$('cargoLine').innerHTML='<b>Cargo in this plan:</b> '+ALL.filter(x=>!offPlan.includes(x)).map(x=>esc(x.q+' × '+x.name)).join(', ');if(remList.length)$('cargoLine').innerHTML+='<br><span style="font-size:14px">Shipping LCL (your choice): '+remList.length+' piece'+(remList.length>1?'s':'')+', '+f1(remList.reduce((q,b)=>q+b.L*b.W*b.H/1e6,0),1)+' CBM. Not in this plan.</span>';if(offPlan.length)$('cargoLine').innerHTML+='<br><span style="color:var(--bad);font-size:14px">Breakbulk / heavy lift, not in any container: '+offPlan.map(x=>esc(x.q+' × '+x.name+' at '+Number(x.kg).toLocaleString('en-US')+' kg')).join(', ')+'. Over the heaviest flat rack (49,100 kg).</span>';if(S.runVerdict==='Go LCL')$('cargoLine').innerHTML+='<br><span style="color:var(--mute);font-size:14px">Your decision was LCL. This shows how the same cargo would load if you choose FCL instead.</span>';
+function render(){eqPanel();const bx=plan.boxes[cur];{const inP=ALL.filter(x=>!offPlan.includes(x)),pcs=inP.reduce((q,x)=>q+x.q,0),nt=new Set(inP.map(x=>x.tkey)).size;$('cargoLine').innerHTML=`<b>Cargo:</b> ${pcs} piece${pcs===1?'':'s'} · ${nt} cargo type${nt===1?'':'s'} · <details class="cl-d"><summary>Show all</summary><table class="cl-t"><tr><th>Qty</th><th>Description</th><th>Size cm</th><th>kg each</th></tr>${inP.map(x=>`<tr><td>${x.q}</td><td>${esc(x.name)}</td><td>${x.L}×${x.W}×${x.H}</td><td>${f1(x.kg,0)}</td></tr>`).join('')}</table></details>`}if(remList.length)$('cargoLine').innerHTML+='<br><span style="font-size:14px">Shipping LCL (your choice): '+remList.length+' piece'+(remList.length>1?'s':'')+', '+f1(remList.reduce((q,b)=>q+b.L*b.W*b.H/1e6,0),1)+' CBM. Not in this plan.</span>';if(offPlan.length)$('cargoLine').innerHTML+='<br><span style="color:var(--bad);font-size:14px">Breakbulk / heavy lift, not in any container: '+offPlan.map(x=>esc(x.q+' × '+x.name+' at '+Number(x.kg).toLocaleString('en-US')+' kg')).join(', ')+'. Over the heaviest flat rack (49,100 kg).</span>';if(S.runVerdict==='Go LCL')$('cargoLine').innerHTML+='<br><span style="color:var(--mute);font-size:14px">Your decision was LCL. This shows how the same cargo would load if you choose FCL instead.</span>';
  $('tabs').innerHTML=plan.boxes.map((b,i)=>`<button role="tab" aria-selected="${i===cur}" class="${i===cur?'sel':''}" data-i="${i}">${esc(b.c.k)} ${i+1}</button>`).join('');
  const nfN=plan.nf.length,tot=plan.boxes.reduce((s,b)=>s+b.placed.length,0)+nfN;
  if(!bx){$('met').innerHTML='';$('flags').innerHTML='<li class="b"><i class="ti ti-crane"></i><span>Every piece is over the heaviest flat rack: plan breakbulk or heavy lift.</span></li>';$('steps').innerHTML='';$('busy').textContent='No container or flat rack can take this cargo.';$('lashCard').hidden=true;renderNF();return}
@@ -331,7 +336,7 @@ function render(){eqPanel();const bx=plan.boxes[cur];$('cargoLine').innerHTML='<
  fl.push(['g','ti-link','Lashing plan for this unit (CTU Code, sea area C) is below the loading card.']);
  $('flags').innerHTML=fl.map(f=>`<li class="${f[0]}"><i class="ti ${f[1]}" aria-hidden="true"></i><span>${esc(f[2])}</span></li>`).join('');
  $('steps').innerHTML=bx.placed.map((b,i)=>`<li data-s="${i+1}"><span class="n">${i+1}</span><span class="sw" style="background:${b.col}"></span><div><b>${esc(b.name)}${b.q>1?' ('+b.n+' of '+b.q+')':''}</b><div class="m">${esc(where(b,c,bx.sp))} ${f1(b.kg,0)} kg · ${f1(b.ol||b.l,0)} × ${f1(b.ow||b.w,0)} × ${f1(b.h,0)} cm${b.st&&!b.fr?'':' · Nothing on top'}</div></div></li>`).join('');
- $('rng').max=bx.placed.length;renderNF();renderLash();$('busy').hidden=true;build();showStep();}
+ $('rng').max=bx.placed.length;$('ldN').textContent=bx.placed.length+' step'+(bx.placed.length===1?'':'s')+' · '+bx.c.k;renderNF();renderLash();$('busy').hidden=true;build();showStep();}
 function renderNF(){const why={size:'too big for this container or its door',payload:'container payload reached',space:'no space left that meets its rules',limit:'more than 40 containers needed'};
  $('nfCard').hidden=!plan.nf.length;$('nf').innerHTML=plan.nf.map(x=>`<li>${esc(x.p.name)} (${x.p.n} of ${x.p.q}): ${why[x.why]||'did not fit'}</li>`).join('');}
 
