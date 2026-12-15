@@ -120,9 +120,9 @@ main .bar select{max-width:100%}
 .eqr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:8px 12px;border-top:1px solid var(--line)}.eqr span{min-width:0}.eqr b{display:block;font-weight:500}.eqr small{color:var(--mute);font-size:13px}.eqr select{min-height:44px;max-width:100%}</style>
 <p class="sample" id="sampleNote" hidden>Showing the sample shipment. Add your own cargo on the cargo list page and it appears here.</p>
 <div class="stage1">
-<div class="view" id="view"><div class="vbtn"><button data-v="iso">3D</button><button data-v="top">Top</button><button data-v="side">Side</button><button data-v="door">Door</button><button id="bLash" aria-pressed="true" title="Show or hide lashings, door fence and dunnage"><i class="ti ti-link" aria-hidden="true"></i> Lashings</button></div><div class="busy" id="busy">Planning your load…</div></div>
+<div class="view" id="view"><div class="vbtn"><button data-v="iso">3D</button><button data-v="top">Top</button><button data-v="side">Side</button><button data-v="door">Door</button><button id="bLash" aria-pressed="true" title="Show or hide lashings and the door fence"><i class="ti ti-link" aria-hidden="true"></i> Lashings</button><button id="bDun" aria-pressed="true" title="Show or hide dunnage"><i class="ti ti-box-padding" aria-hidden="true"></i> Dunnage</button></div><div class="busy" id="busy">Planning your load…</div></div>
 <div class="step"><button id="bPrev" aria-label="Previous step"><i class="ti ti-player-track-prev"></i></button><input type="range" id="rng" min="0" max="0" value="0" aria-label="Loading step"><button id="bNext" aria-label="Next step"><i class="ti ti-player-track-next"></i></button><button id="bAll" style="min-width:auto;padding:0 12px">All</button></div>
-<div class="legend" id="legend"></div>
+<div class="legend"><span id="legend" style="display:contents"></span><span id="legX" style="display:contents"></span></div>
 <div class="now" id="now"></div>
 <div class="side2"><ul class="flags" id="flags"></ul>
 <div class="exp"><button class="pri" id="bPdf"><i class="ti ti-file-type-pdf" aria-hidden="true"></i> PDF load plan</button><button id="bPng"><i class="ti ti-photo" aria-hidden="true"></i> PNG image</button><button id="bCopy"><i class="ti ti-copy" aria-hidden="true"></i> Copy card</button></div>
@@ -149,7 +149,7 @@ main .bar select{max-width:100%}
 <div class="lctl"><label>Lashing <select id="lType"></select></label><label>MSL / LC, kN <input id="lMsl" type="number" min="1" step="0.1" placeholder="auto"></label><label>Pretension, kN <input id="lPt" type="number" min="0.5" step="0.1" placeholder="auto"></label>
 <label>Friction (µ) <select id="lMu"><option value="">By cargo type</option><option value="0.45">0.45 Timber or pallet on timber floor</option><option value="0.3">0.3 Other or unknown (CTU maximum)</option><option value="0.6">0.6 Rubber anti-slip mat</option><option value="0.1">0.1 Oily, greasy or slip sheet</option></select></label></div>
 <div class="met" id="lSum" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-top:10px"></div>
-<p id="lHead" style="font-size:15px;margin:10px 0"></p>
+<p id="lHead" style="font-size:15px;margin:10px 0"></p><div id="dSum" style="font-size:15px;margin:0 0 10px"></div>
 <div style="overflow-x:auto;max-width:100%"><table id="lTab" class="ltab"></table></div>
 <details style="margin-top:10px"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:500">Method and sources</summary><ul style="font-size:14px;color:var(--mute);padding-left:18px">
 <li>Accelerations, sea area C (CTU Code, chapter 5): lengthwise 0.4 g with 0.2 g vertical; sideways 0.8 g with 1.0 g vertical.</li>
@@ -335,7 +335,7 @@ function render(){eqPanel();const bx=plan.boxes[cur];{const inP=ALL.filter(x=>!o
  if(nfN)fl.push(['b','ti-alert-triangle',`${nfN} piece(s) did not fit. See the list below the loading card.`]);
  fl.push(['g','ti-link','Lashing plan for this unit (CTU Code, sea area C) is below the loading card.']);
  $('flags').innerHTML=fl.map(f=>`<li class="${f[0]}"><i class="ti ${f[1]}" aria-hidden="true"></i><span>${esc(f[2])}</span></li>`).join('');
- $('steps').innerHTML=bx.placed.map((b,i)=>`<li data-s="${i+1}"><span class="n">${i+1}</span><span class="sw" style="background:${b.col}"></span><div><b>${esc(b.name)}${b.q>1?' ('+b.n+' of '+b.q+')':''}</b><div class="m">${esc(where(b,c,bx.sp))} ${f1(b.kg,0)} kg · ${f1(b.ol||b.l,0)} × ${f1(b.ow||b.w,0)} × ${f1(b.h,0)} cm${b.st&&!b.fr?'':' · Nothing on top'}</div></div></li>`).join('');
+ const DN=dunNotes(lashOf(bx));$('steps').innerHTML=bx.placed.map((b,i)=>`<li data-s="${i+1}"><span class="n">${i+1}</span><span class="sw" style="background:${b.col}"></span><div><b>${esc(b.name)}${b.q>1?' ('+b.n+' of '+b.q+')':''}</b><div class="m">${esc(where(b,c,bx.sp))} ${f1(b.kg,0)} kg · ${f1(b.ol||b.l,0)} × ${f1(b.ow||b.w,0)} × ${f1(b.h,0)} cm${b.st&&!b.fr?'':' · Nothing on top'}</div>${DN[i]?`<div class="m" style="color:var(--ink)"><i class="ti ti-box-padding" aria-hidden="true"></i> Then ${DN[i].join('; ')}.</div>`:''}</div></li>`).join('');
  $('rng').max=bx.placed.length;$('ldN').textContent=bx.placed.length+' step'+(bx.placed.length===1?'':'s')+' · '+bx.c.k;renderNF();renderLash();$('busy').hidden=true;build();showStep();}
 function renderNF(){const why={size:'too big for this container or its door',payload:'container payload reached',space:'no space left that meets its rules',limit:'more than 40 containers needed'};
  $('nfCard').hidden=!plan.nf.length;$('nf').innerHTML=plan.nf.map(x=>`<li>${esc(x.p.name)} (${x.p.n} of ${x.p.q}): ${why[x.why]||'did not fit'}</li>`).join('');}
@@ -355,6 +355,7 @@ $('bPrev').onclick=()=>{step=Math.max(0,step-1);showStep()};
 $('bNext').onclick=()=>{step=Math.min(+$('rng').max,step+1);showStep()};
 $('bAll').onclick=()=>{step=0;showStep()};
 document.querySelector('.vbtn').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b&&renderer)setView(b.dataset.v)});
+$('bDun').onclick=()=>{DSHOW=!DSHOW;$('bDun').setAttribute('aria-pressed',DSHOW);$('bDun').style.background=DSHOW?'var(--hibg)':'';drawLash()};
 $('bLash').onclick=()=>{LSHOW=!LSHOW;$('bLash').setAttribute('aria-pressed',LSHOW);$('bLash').style.background=LSHOW?'var(--hibg)':'';drawLash()};
 $('steps').addEventListener('click',e=>{const li=e.target.closest('[data-s]');if(!li)return;step=+li.dataset.s;showStep();view.scrollIntoView({behavior:'smooth',block:'center'})});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select'))return;if(e.key==='ArrowRight')$('bNext').click();if(e.key==='ArrowLeft')$('bPrev').click()});
@@ -371,22 +372,22 @@ function lashGroups(L){const m=new Map();L.rows.forEach(r=>{const t=rowTxt(r),b=
 function lashHead(L){return `${L.tname.replace(/ \(.*/,'')}: MSL ${f1(L.msl,1)} kN, lashing point ${f1(L.ring,1)} kN, so each lashing counts ${f1(L.eff,1)} kN. Total ${L.total} lashing${L.total===1?'':'s'}`+(L.fenceN?` incl. a door-end fence of ${L.fenceN} web lashings (50 mm webbing on the 1,000 kg lashing points) for ${f1(L.fenceKg,0)} kg (${f1(L.fenceF/1000,1)} kN)`:'')+(L.fillN?`. Fill the gaps beside ${L.fillN} piece${L.fillN>1?'s':''} (up to ${f1(L.fillMax,0)} cm) with dunnage or dunnage bags`:'')+'.'}
 function renderLash(){const bx=plan.boxes[cur];if(!bx){$('lashCard').hidden=true;return}$('lashCard').hidden=false;const L=lashOf(bx);LR=L;buildLash();
  $('lSum').innerHTML=[['Lashings',L.total],['Each lashing counts',f1(L.eff,1)+' kN'],['Door-end fence',bx.sp==='fr'?'No doors':L.fenceN?L.fenceN+' straps':'Not needed'],['Gaps to fill',L.fillN?L.fillN+' piece'+(L.fillN>1?'s':'')+', up to '+f1(L.fillMax,0)+' cm':'None'],['Pieces blocked',L.blocked+' of '+L.rows.length],['Side walls',bx.sp==='fr'?'No walls':L.wallOk?'OK':'Overloaded']].map(a=>`<div><span>${a[0]}</span><b class="num" style="font-size:17px;display:block;white-space:normal;overflow-wrap:anywhere">${esc(String(a[1]))}</b></div>`).join('');
- $('lHead').textContent=lashHead(L);
+ $('lHead').textContent=lashHead(L);{const ds=dunSum(L,bx);$('dSum').innerHTML=ds.length?'<b style="font-weight:500">Dunnage</b><ul style="margin:4px 0 0;padding-left:20px">'+ds.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'<b style="font-weight:500">Dunnage</b>: not needed, the stow is tight.'}
  $('lTab').innerHTML='<thead><tr><th>Piece</th><th>kg</th><th>µ</th><th>Force to hold, kN<br><span style="font-weight:400">along · across</span></th><th>Tips?</th><th>Blocking</th><th>Securing</th></tr></thead><tbody>'+lashGroups(L).map(g=>`<tr><td data-l="Piece"><b>${esc(g.name)}${g.n>1?' ×'+g.n:''}</b></td><td class="num" data-l="kg">${f1(g.kg,0)}</td><td class="num" data-l="Friction µ">${g.mu}</td><td class="num" data-l="Force to hold, kN (along · across)">${f1(g.need.fwd/1000,1)} · ${f1(g.need.left/1000,1)}</td><td data-l="Tips?">${g.tip.L||g.tip.T?[g.tip.L?'lengthwise':'',g.tip.T?'sideways':''].filter(Boolean).join(', '):'No'}</td><td data-l="Blocking">${esc(g.blk)}</td><td data-l="Securing"><b>${esc(g.txt)}</b>${g.n>1&&g.cnt?' <span style="color:var(--mute)">('+g.cnt+' in all)</span>':''}</td></tr>`).join('')+'</tbody>';
  if(!L.wallOk)$('lHead').textContent+=' Side wall load '+f1(L.sideF/1000,0)+' kN is over 0.6 × payload ('+f1(L.wallF/1000,0)+' kN): lash heavy pieces instead of leaning on the walls.';
  drawLash()}
 /* ---------- Lashings in 3D: straps, chains, lashing points, door-end fence, gap fill ---------- */
-let LSHOW=true,lashParts=[],fenceG=null;
+let LSHOW=true,DSHOW=true,lashParts=[],dunParts=[],fenceG=null;
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 function strap(g,a,b,m,w){const len=a.distanceTo(b);if(len<1)return;const me=new THREE.Mesh(new THREE.BoxGeometry(w||5,0.8,len),m);me.position.copy(a.clone().add(b).multiplyScalar(.5));me.lookAt(b);g.add(me)}
 function chain(g,a,b){const len=a.distanceTo(b);if(len<1)return;const cm=mat('#4b5560'),n=Math.max(2,Math.floor(len/9));const dir=b.clone().sub(a).normalize();
  for(let i=0;i<n;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(2.6,0.9,5,10),cm);t.position.copy(a.clone().add(dir.clone().multiplyScalar((i+.5)*len/n)));t.lookAt(t.position.clone().add(dir));t.rotateY(Math.PI/2);if(i%2)t.rotateZ(Math.PI/2);g.add(t)}}
 function ring(g,p,fr){const r=new THREE.Mesh(new THREE.TorusGeometry(fr?4.5:3,1.2,6,12),mat(fr?'#f2c200':'#c9d2da'));r.position.copy(p);r.rotation.x=Math.PI/2;g.add(r)}
 function line3(g,a,b,isChain,m){if(isChain)chain(g,a,b);else strap(g,a,b,m)}
-function buildLash(){if(!lashG||!plan.boxes[cur])return;while(lashG.children.length)lashG.remove(lashG.children[0]);lashParts=[];fenceG=null;
+function buildLash(){if(!lashG||!plan.boxes[cur])return;while(lashG.children.length)lashG.remove(lashG.children[0]);lashParts=[];dunParts=[];fenceG=null;
  const bx=plan.boxes[cur],c=bx.c,L=LR;if(!L)return;const fr=bx.sp==='fr',isChain=L.type!=='web',sm=mat('#ff6a13'),dm=mat('#eef1f4',{transparent:true,opacity:.9});
  const clampX=x=>Math.max(2,Math.min(c.L-2,x)),clampZ=z=>Math.max(2,Math.min(c.W-2,z)),tb=Math.tan(30*Math.PI/180);
- bx.placed.forEach((p,i)=>{const g=new THREE.Group(),r=L.rows[i];lashG.add(g);lashParts[i]=g;if(!r)return;
+ bx.placed.forEach((p,i)=>{const g=new THREE.Group(),dgp=new THREE.Group(),r=L.rows[i];lashG.add(g);lashG.add(dgp);lashParts[i]=g;dunParts[i]=dgp;if(!r)return;
   const l=p.ol||p.l,w=p.ow||p.w,x0=p.x,x1=p.x+l,z0=p.y,z1=p.y+w,top=p.z+p.h,att=Math.max(p.z+8,top-4),drop=att;
   if(r.method==='top'){const n=Math.min(r.cnt,8);for(let k=0;k<n;k++){const x=x0+l*(k+.5)/n,za=clampZ(z0-10),zb=clampZ(z1+10);
     const P=[V3(x,0.5,za),V3(x,top+.5,z0),V3(x,top+.5,z1),V3(x,0.5,zb)];strap(g,P[0],P[1],sm);strap(g,P[1],P[2],sm);strap(g,P[2],P[3],sm);ring(g,P[0],fr);ring(g,P[3],fr)}}
@@ -401,13 +402,18 @@ function buildLash(){if(!lashG||!plan.boxes[cur])return;while(lashG.children.len
   (L.fillAt||[]).filter(f=>f.i===i).forEach(f=>{const gp=f.gp;let pos,sz;
    if(f.d==='left'){sz=[l-4,p.h-4,gp-2];pos=[x0+l/2,p.z+p.h/2,z0-gp/2]}else if(f.d==='right'){sz=[l-4,p.h-4,gp-2];pos=[x0+l/2,p.z+p.h/2,z1+gp/2]}
    else if(f.d==='fwd'){sz=[gp-2,p.h-4,w-4];pos=[x0-gp/2,p.z+p.h/2,z0+w/2]}else{sz=[gp-2,p.h-4,w-4];pos=[x1+gp/2,p.z+p.h/2,z0+w/2]}
-   if(sz.every(v=>v>0.5)){const m=new THREE.Mesh(new THREE.BoxGeometry(...sz),dm);m.position.set(...pos);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x8a96a2})));g.add(m)}})});
+   if(sz.every(v=>v>0.5)){const m=new THREE.Mesh(new THREE.BoxGeometry(...sz),dm);m.position.set(...pos);m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:0x8a96a2})));dgp.add(m)}})});
  /* Door-end fence: straps across the load face between the door-end lashing points. */
  if(L.fenceN&&!fr){fenceG=new THREE.Group();lashG.add(fenceG);const xf=Math.min(c.L-3,Math.max(0,...bx.placed.map(p=>p.x+(p.ol||p.l)))+3),hmax=Math.max(40,...bx.placed.map(p=>p.z+p.h)),n=L.fenceN;
   const tim=mat('#b98a55');for(const z of [c.W*.2,c.W*.5,c.W*.8])bx3(fenceG,4,Math.min(hmax,c.H)-6,9,xf,(Math.min(hmax,c.H))/2,z,tim);
   for(let k=0;k<n;k++){const y=Math.min(hmax-8,20+(hmax-30)*(n===1?.5:k/(n-1)));const a=V3(xf+3,y,2),b=V3(xf+3,y,c.W-2);strap(fenceG,a,b,sm,5);ring(fenceG,a,false);ring(fenceG,b,false)}}
  lashVis()}
-function lashVis(){const n=meshes.length;lashParts.forEach((g,i)=>{if(g)g.visible=LSHOW&&meshes[i]&&meshes[i].visible});if(fenceG)fenceG.visible=LSHOW&&(step===0||step>=n);if(lashG)lashG.visible=LSHOW}
+function lashVis(){const n=meshes.length;lashParts.forEach((g,i)=>{if(g)g.visible=LSHOW&&meshes[i]&&meshes[i].visible});dunParts.forEach((g,i)=>{if(g)g.visible=DSHOW&&meshes[i]&&meshes[i].visible});if(fenceG)fenceG.visible=LSHOW&&(step===0||step>=n);if(lashG)lashG.visible=true;legX()}
+function legX(){const el=$('legX');if(!el||!LR)return;const ch=LR.type!=='web';el.innerHTML=(LSHOW&&LR.total?`<span><i style="background:${ch?'#4b5560':'#ff6a13'}"></i>${ch?'Chain':'Web lashing'}</span>`+(LR.fenceN?'<span><i style="background:#b98a55"></i>Door-end fence</span>':''):'')+(DSHOW&&LR.fillN?'<span><i style="background:#eef1f4;border:1px solid #8a96a2"></i>Dunnage</span>':'')}
+const SIDE={left:'left side',right:'right side',fwd:'towards the front wall',aft:'towards the doors'};
+function dunNotes(L){const m={};(L.fillAt||[]).forEach(f=>{(m[f.i]=m[f.i]||[]).push(`fill the ${f1(f.gp,0)} cm gap on the ${SIDE[f.d]} with dunnage`)});return m}
+function dunSum(L,bx){const g={};(L.fillAt||[]).forEach(f=>{const p=bx.placed[f.i],len=(f.d==='left'||f.d==='right'?(p.ol||p.l):(p.ow||p.w))/100;const k=f.d;(g[k]=g[k]||{n:0,len:0,max:0}).n++;g[k].len+=len;g[k].max=Math.max(g[k].max,f.gp)});
+ return Object.entries(g).map(([d,v])=>`${SIDE[d][0].toUpperCase()+SIDE[d].slice(1)}: gap up to ${f1(v.max,0)} cm beside ${v.n} piece${v.n>1?'s':''}, about ${f1(v.len,1)} m of dunnage`)}
 function drawLash(){lashVis();rend()}
 function lashUI(){const T0=OLP.LASH.types;$('lType').innerHTML='<option value="auto">Auto (web or chain)</option>'+Object.entries(T0).map(([k,t])=>`<option value="${k}">${esc(t.n.replace(/ \(.*/,''))}</option>`).join('');
  $('lType').value=LS.type;$('lMsl').value=LS.msl;$('lPt').value=LS.pt;$('lMu').value=LS.mu;
@@ -433,7 +439,7 @@ async function save(name,data){if(!dl){try{const u=URL.createObjectURL(data);con
  try{await dl.save({filename:name,data});$('msg').textContent='Saved '+name+'.'}catch(e){$('msg').textContent=e&&e.code==='declined'?'Save cancelled.':e&&e.code==='host_unavailable'?'This app cannot save files. Open the page in a browser to save it.':'Could not save the file. Try again.'}}
 function snap(v,mime){if(!renderer)return null;renderer.setSize(1200,750,false);cam.aspect=1.6;cam.updateProjectionMatrix();const keep=step;step=0;renderer.setClearColor(0xffffff,1);meshes.forEach(m=>{m.visible=true});reds.forEach(r=>{if(r)r.visible=true});lashVis();if(hl)hl.visible=false;setView(v);const u=renderer.domElement.toDataURL(mime||'image/jpeg',0.92);renderer.setClearColor(0x000000,0);size();step=keep;setView('iso');showStep();return u}
 $('bPng').onclick=()=>{if(!renderer){$('msg').textContent='The 3D view is not available.';return}const keep=step;step=0;showStep();setView('iso');renderer.domElement.toBlob(b=>{step=keep;showStep();save('stuffing-plan-'+plan.boxes[cur].c.k+'-'+(cur+1)+'.png',b)},'image/png')};
-$('bCopy').onclick=async()=>{const bx=plan.boxes[cur];if(!bx)return;const t=`Stuffing plan: ${bx.c.k} ${cur+1} of ${plan.boxes.length}\n`+bx.placed.map((b,i)=>`${i+1}. ${b.name}${b.q>1?' ('+b.n+'/'+b.q+')':''}: ${where(b,bx.c,bx.sp)} ${f1(b.kg,0)} kg`).join('\n')+`\nMade with the Shipment Decision & Container Stuffing Planner by Mohan Ekanathan`;
+$('bCopy').onclick=async()=>{const bx=plan.boxes[cur];if(!bx)return;const t=`Stuffing plan: ${bx.c.k} ${cur+1} of ${plan.boxes.length}\n`+(()=>{const DN=dunNotes(lashOf(bx));return bx.placed.map((b,i)=>`${i+1}. ${b.name}${b.q>1?' ('+b.n+'/'+b.q+')':''}: ${where(b,bx.c,bx.sp)} ${f1(b.kg,0)} kg`+(DN[i]?`\n   Then ${DN[i].join('; ')}.`:'')).join('\n')})()+`\nMade with the Shipment Decision & Container Stuffing Planner by Mohan Ekanathan`;
  try{await navigator.clipboard.writeText(t);$('msg').textContent='Loading card copied.'}catch(e){$('msg').textContent='Copy was blocked here.'}};
 $('bPdf').onclick=async()=>{if(!window.jspdf){$('msg').textContent='The PDF maker did not load. Reload and try again.';return}
  $('msg').textContent='Building the PDF…';const keepCur=cur;
@@ -449,8 +455,8 @@ $('bPdf').onclick=async()=>{if(!window.jspdf){$('msg').textContent='The PDF make
   if(a){doc.addImage(a,'JPEG',M,y,iw,ih);doc.addImage(b,'JPEG',M+iw+6,y,iw,ih);doc.setFontSize(8);doc.text('3D view',M,y+ih+4);doc.text('Top view (front wall on the left)',M+iw+6,y+ih+4);y+=ih+10}
   line('Loading card',13,true,6);line(bx.sp==='fr'?'Positions are from the centre of the deck. End A is the end with the first piece.':'Positions from the front wall (closed end) and the left wall, standing at the doors looking in.',9,false,4.5);y+=1;
   const LP=lashOf(bx);
-  bx.placed.forEach((p,k)=>line(`${k+1}. ${p.name}${p.q>1?' ('+p.n+' of '+p.q+')':''} · ${f1(p.kg,0)} kg · ${f1(p.ol||p.l,0)}×${f1(p.ow||p.w,0)}×${f1(p.h,0)} cm${p.st?'':' · nothing on top'}${+p.dg?' · DG':''}${+p.fr?' · fragile':''}. ${where(p,bx.c,bx.sp)}`,9.5,false,4.6));
-  y+=3;line('Lashing plan · CTU Code, sea area C',13,true,6);line(lashHead(LP),9.5,false,4.6);lashGroups(LP).forEach(g=>line(`${g.name} x ${g.n} · ${f1(g.kg,0)} kg · friction ${g.mu} · ${g.blk} · ${g.txt}`,9,false,4.4));
+  const DNp=dunNotes(LP);bx.placed.forEach((p,k)=>line(`${k+1}. ${p.name}${p.q>1?' ('+p.n+' of '+p.q+')':''} · ${f1(p.kg,0)} kg · ${f1(p.ol||p.l,0)}×${f1(p.ow||p.w,0)}×${f1(p.h,0)} cm${p.st?'':' · nothing on top'}${+p.dg?' · DG':''}${+p.fr?' · fragile':''}. ${where(p,bx.c,bx.sp)}${DNp[k]?' Then '+DNp[k].join('; ')+'.':''}`,9.5,false,4.6));
+  y+=3;line('Lashing plan · CTU Code, sea area C',13,true,6);line(lashHead(LP),9.5,false,4.6);dunSum(LP,bx).forEach(t=>line('Dunnage · '+t,9.5,false,4.6));lashGroups(LP).forEach(g=>line(`${g.name} x ${g.n} · ${f1(g.kg,0)} kg · friction ${g.mu} · ${g.blk} · ${g.txt}`,9,false,4.4));
   line('Lashing plan: read before use. This is a planning estimate based on the CTU Code method for sea area C. It is not a certified securing plan. It assumes the cargo, packaging and container are sound, the centre of gravity is at the middle of each piece, and the friction, lashing ratings (MSL) and lashing-point strengths are as shown. The drawing shows approximate lashing routes, not exact positions. Real angles, edge protection, worn gear and weak lashing points can lower capacity. Heavy, out-of-gauge, dangerous and high-value cargo needs a lashing plan made by a competent person and accepted by the carrier. Check every lashing on site and retension it before departure.',8,false,3.8);
   foot();}
  if(plan.nf.length){doc.addPage();head('Did not fit');plan.nf.forEach(x=>line(`${x.p.name} (${x.p.n} of ${x.p.q}): ${x.why}`,10));foot()}
